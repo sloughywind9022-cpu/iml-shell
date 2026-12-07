@@ -1,6 +1,6 @@
 # IMMORTAL-SHELL: v0.1.7444-rev5
 This project should be able to run normally after v1.0
-For now this just a concept, can only run local and some of it's services might not run normally
+For now this just a concept, can only run local and some of its services might not run normally
 
 «⚠️ Compatibility Notice
 
@@ -10,7 +10,7 @@ It might not run normally on other devices or configurations. Some features may 
 
 Expect bugs, incomplete features, and breaking changes.»
 
-build with:
+Build with:
 quickshell: 0.3.2
 hyprland.lua
 -- Structures --
