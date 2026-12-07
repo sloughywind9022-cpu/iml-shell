@@ -2,6 +2,14 @@
 This project should be able to run normally after v1.0
 For now this just a concept, can only run local and some of it's services might not run normally
 
+«⚠️ Compatibility Notice
+
+ImL Shell is currently under active development and is primarily tested on the developer's own system.
+
+It might not run normally on other devices or configurations. Some features may require additional dependencies, specific system configurations, or manual adjustments.
+
+Expect bugs, incomplete features, and breaking changes.»
+
 build with:
 quickshell: 0.3.2
 hyprland.lua
