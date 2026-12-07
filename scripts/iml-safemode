@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SHELL_DIR="${IML_SHELL_DIR:-}"
+if [[ -z "$SHELL_DIR" ]]; then
+    if [[ -f "$PWD/shell.qml" ]]; then
+        SHELL_DIR="$PWD"
+    elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/shell.qml" ]]; then
+        SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell"
+    else
+        SHELL_DIR="/usr/share/iml-shell"
+    fi
+fi
+
+
+TMP_STATE="$(mktemp -d /tmp/iml-shell-safe.XXXXXX)"
+
+cleanup() {
+    echo ""
+    echo ":: Cleaning up safe-mode environment ($TMP_STATE)..."
+    rm -rf "$TMP_STATE"
+}
+trap cleanup EXIT INT TERM
+
+echo ":: Killing active shell & wallpaper daemon..."
+pkill -f "qs.*shell\.qml" 2>/dev/null || true
+pkill -f "iml-hyprpaper" 2>/dev/null || true
+sleep 0.2
+
+echo ":: Starting iml-shell in SAFE MODE (foreground, verbose QML logs)"
+echo ":: Source : $SHELL_DIR/shell.qml"
+echo ":: State  : $TMP_STATE (ephemeral)"
+echo "-------------------------------------------------------------------"
+
+XDG_STATE_HOME="$TMP_STATE" \
+QT_LOGGING_RULES="quickshell.*=true;qml.*=true;qt.qpa.wayland.*=true" \
+QML_IMPORT_TRACE=0 \
+    qs -p "$SHELL_DIR/shell.qml"

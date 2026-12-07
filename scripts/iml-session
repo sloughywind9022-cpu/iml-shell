@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/iml-shell"
+mkdir -p "$STATE_DIR"
+SESSION_LOG="$STATE_DIR/session.log"
+
+log() {
+    printf '[%(%Y-%m-%d %H:%M:%S)T] [iml-session] %s\n' -1 "$*" | tee -a "$SESSION_LOG"
+}
+
+export IML_SESSION=1
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=iml
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+
+# Dọn sạch Caelestia nếu còn chạy ngầm từ session cũ
+if pgrep -f "caelestia" >/dev/null 2>&1; then
+    log "Stopping lingering Caelestia processes..."
+    systemctl --user stop caelestia.service 2>/dev/null || true
+    pkill -9 -f "caelestia" 2>/dev/null || true
+fi
+
+if command -v start-hyprland >/dev/null 2>&1; then
+    log "Starting start-hyprland under IML_SESSION=1..."
+    exec start-hyprland "$@" >>"$SESSION_LOG" 2>&1
+elif command -v Hyprland >/dev/null 2>&1; then
+    log "start-hyprland not found, falling back to Hyprland..."
+    exec Hyprland "$@" >>"$SESSION_LOG" 2>&1
+else
+    log "FATAL: Neither start-hyprland nor Hyprland found in PATH"
+    exit 1
+fi

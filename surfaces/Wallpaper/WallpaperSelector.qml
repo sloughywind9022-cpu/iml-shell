@@ -1,0 +1,421 @@
+// surfaces/Wallpaper/WallpaperSelector.qml
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Io
+import "../../config"
+
+PanelWindow {
+    id: root
+    
+    property var wallpaperService: null
+    property bool opened: false
+    property string statusText: ""
+    
+    readonly property string targetMonitor:
+    Hyprland.focusedMonitor?.name ?? "eDP-1"
+    
+    readonly property string currentWallpaper:
+    wallpaperService?.state?.monitorWallpapers?.[targetMonitor]
+    || wallpaperService?.state?.currentWallpaper
+    || ""
+    
+    visible: opened
+    color: "transparent"
+    implicitHeight: 620
+    
+    anchors {
+        top: true
+        left: true
+        right: true
+    }
+    
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "iml-wallpaper-selector"
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    
+    mask: Region {
+        item: popupCard
+    }
+    
+    onOpenedChanged: {
+        if (opened) {
+            statusText = ""
+            popupCard.forceActiveFocus()
+        }
+    }
+    
+    Timer {
+        id: statusResetTimer
+        interval: 3000
+        repeat: false
+        onTriggered: root.statusText = ""
+    }
+    
+    Rectangle {
+        id: popupCard
+        
+        width: 760
+        height: 540
+        radius: 24
+        color: Theme.background
+        
+        anchors {
+            top: parent.top
+            horizontalCenter: parent.horizontalCenter
+            topMargin: 72
+        }
+        
+        border.width: 1
+        border.color: Theme.borderSubtle
+        
+        Keys.onEscapePressed: root.opened = false
+        
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 24
+            spacing: 14
+            
+            // Header
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                
+                Text {
+                    text: "󰸉  Wallpaper"
+                    color: Theme.foreground
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+                
+                Item { Layout.fillWidth: true }
+                
+                Rectangle {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    radius: 14
+                    color: closeMouse.containsMouse ? Theme.surfaceAlt : "transparent"
+                    
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✕"
+                        color: Theme.muted
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+                    
+                    MouseArea {
+                        id: closeMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.opened = false
+                    }
+                }
+            }
+            
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Theme.borderSubtle
+            }
+            
+            // Toolbar
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                
+                Text {
+                    text: "Library"
+                    color: Theme.muted
+                    font.pixelSize: 13
+                }
+                
+                Item { Layout.fillWidth: true }
+                
+                // Random
+                Rectangle {
+                    Layout.preferredWidth: 104
+                    Layout.preferredHeight: 32
+                    radius: 9
+                    color: randomMouse.containsMouse ? Theme.coralLight : Theme.coral
+                    
+                    Behavior on color {
+                        ColorAnimation { duration: 140 }
+                    }
+                    
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒝  Random"
+                        color: Theme.textOnAccent
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                    
+                    MouseArea {
+                        id: randomMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        
+                        onClicked: {
+                            const accepted =
+                            root.wallpaperService?.random
+                            ?.randomWallpaper(root.targetMonitor) ?? false
+                            
+                            root.statusText = accepted
+                            ? "Selecting random wallpaper..."
+                            : (root.wallpaperService?.random?.error
+                            || "Random selection failed")
+                        }
+                    }
+                }
+                
+                // Refresh
+                Rectangle {
+                    Layout.preferredWidth: 92
+                    Layout.preferredHeight: 32
+                    radius: 9
+                    color: refreshMouse.containsMouse ? Theme.surfaceActive : Theme.surfaceHover
+                    
+                    Behavior on color {
+                        ColorAnimation { duration: 140 }
+                    }
+                    
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰑐  Refresh"
+                        color: Theme.foreground
+                        font.pixelSize: 12
+                    }
+                    
+                    MouseArea {
+                        id: refreshMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        
+                        onClicked: {
+                            root.statusText = "Refreshing library..."
+                            root.wallpaperService?.manager?.refreshLibrary()
+                            statusResetTimer.restart()
+                        }
+                    }
+                }
+            }
+            
+            // Wallpaper grid
+            GridView {
+                id: wallpaperGrid
+                
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                
+                cellWidth: 236
+                cellHeight: 130
+                
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                
+                model: root.wallpaperService?.library?.wallpapers ?? []
+                
+                delegate: Item {
+                    id: wallpaperDelegate
+                    
+                    width: wallpaperGrid.cellWidth
+                    height: wallpaperGrid.cellHeight
+                    
+                    required property string modelData
+                    
+                    readonly property bool isCurrent:
+                    wallpaperDelegate.modelData === root.currentWallpaper
+                    
+                    Rectangle {
+                        id: thumbnail
+                        
+                        width: 226
+                        height: 120
+                        anchors.centerIn: parent
+                        
+                        radius: 12
+                        color: Theme.surfaceAlt
+                        
+                        border.width: wallpaperDelegate.isCurrent ? 2 : 1
+                        border.color: wallpaperDelegate.isCurrent
+                        ? Theme.coral
+                        : (thumbnailMouse.containsMouse ? Theme.border : Theme.borderSubtle)
+                        
+                        clip: true
+                        
+                        Image {
+                            id: wallpaperImage
+                            
+                            anchors.fill: parent
+                            source: "file://" + wallpaperDelegate.modelData
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                            
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Theme.surface
+                                visible: wallpaperImage.status !== Image.Ready
+                                
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: wallpaperImage.status === Image.Loading
+                                    ? "Loading..."
+                                    : "Image unavailable"
+                                    color: Theme.muted
+                                    font.pixelSize: 11
+                                }
+                            }
+                        }
+                        
+                        // Bottom filename overlay
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            
+                            height: 28
+                            color: "#cc15171b"
+                            
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 9
+                                anchors.rightMargin: 9
+                                
+                                text: wallpaperDelegate.modelData.split("/").pop()
+                                color: Theme.foreground
+                                font.pixelSize: 10
+                                
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideMiddle
+                            }
+                        }
+                        
+                        // Current wallpaper indicator
+                        Rectangle {
+                            visible: wallpaperDelegate.isCurrent
+                            
+                            width: 22
+                            height: 22
+                            radius: 11
+                            
+                            anchors {
+                                top: parent.top
+                                right: parent.right
+                                margins: 7
+                            }
+                            
+                            color: Theme.coral
+                            
+                            Text {
+                                anchors.centerIn: parent
+                                text: "✓"
+                                color: Theme.textOnAccent
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                        }
+                        
+                        MouseArea {
+                            id: thumbnailMouse
+                            
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            
+                            onClicked: {
+                                const accepted =
+                                root.wallpaperService?.apply
+                                ?.request(wallpaperDelegate.modelData, root.targetMonitor) ?? false
+                                
+                                root.statusText = accepted
+                                ? "Applying wallpaper..."
+                                : (root.wallpaperService?.apply?.error
+                                || "Wallpaper apply failed")
+                            }
+                        }
+                        
+                        scale: thumbnailMouse.pressed ? 0.98
+                        : (thumbnailMouse.containsMouse ? 1.025 : 1.0)
+                        
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: 120
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Footer
+            RowLayout {
+                Layout.fillWidth: true
+                
+                Text {
+                    text: {
+                        const library = root.wallpaperService?.library
+                        
+                        if (library?.scanning)
+                        return "Scanning wallpaper library..."
+                        
+                        if (root.statusText.length > 0)
+                        return root.statusText
+                        
+                        return (library?.count ?? 0) + " wallpapers"
+                    }
+                    
+                    color: Theme.muted
+                    font.pixelSize: 11
+                }
+                
+                Item { Layout.fillWidth: true }
+                
+                Text {
+                    text: root.targetMonitor
+                    color: Theme.subtle
+                    font.pixelSize: 11
+                }
+            }
+        }
+    }
+    
+    Connections {
+        target: root.wallpaperService?.apply ?? null
+        
+        function onApplied(path, monitor) {
+            root.statusText = "Wallpaper applied successfully"
+            statusResetTimer.restart()
+        }
+        
+        function onApplyFailed(message) {
+            root.statusText = message
+            statusResetTimer.restart()
+        }
+    }
+    
+    IpcHandler {
+        target: "wallpaper"
+        
+        function open() {
+            root.opened = true
+        }
+        
+        function close() {
+            root.opened = false
+        }
+        
+        function toggle() {
+            root.opened = !root.opened
+        }
+    }
+}

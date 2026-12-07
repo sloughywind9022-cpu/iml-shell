@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/iml-shell"
+mkdir -p "$STATE_DIR"
+SHELL_LOG="$STATE_DIR/shell.log"
+
+resolve_shell_dir() {
+    if [[ -n "${IML_SHELL_DIR:-}" && -f "${IML_SHELL_DIR}/shell.qml" ]]; then
+        printf '%s\n' "$IML_SHELL_DIR"
+    elif [[ -f "$PWD/shell.qml" ]]; then
+        printf '%s\n' "$PWD"
+    elif [[ -f "$HOME/iml-shell/shell.qml" ]]; then
+        printf '%s\n' "$HOME/iml-shell"
+    else
+        printf '/usr/share/iml-shell\n'
+    fi
+}
+
+SHELL_DIR="$(resolve_shell_dir)"
+REBUILD_IPC=0
+RESTART_WALLPAPER=0
+
+for arg in "$@"; do
+    case "$arg" in
+        --rebuild-ipc) REBUILD_IPC=1 ;;
+        --with-wallpaper) RESTART_WALLPAPER=1 ;;
+        -h|--help)
+            echo "Usage: iml-reload [--rebuild-ipc] [--with-wallpaper]"
+            exit 0
+            ;;
+    esac
+done
+
+if [[ ! -f "$SHELL_DIR/shell.qml" ]]; then
+    echo "Error: shell.qml not found in $SHELL_DIR" >&2
+    exit 1
+fi
+
+# Tùy chọn build lại C++ hyprpaper-ipc nếu vừa chỉnh giao thức hyprwire
+IPC_SRC="$SHELL_DIR/services/Wallpaper/ipc"
+if [[ "$REBUILD_IPC" -eq 1 && -f "$IPC_SRC/CMakeLists.txt" ]]; then
+    echo ":: Rebuilding hyprpaper-ipc..."
+    cmake -S "$IPC_SRC" -B "$IPC_SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$IPC_SRC/build"
+fi
+
+echo ":: Stopping existing iml-shell instances..."
+pkill -f "qs.*shell\.qml" 2>/dev/null || true
+
+if [[ "$RESTART_WALLPAPER" -eq 1 ]]; then
+    echo ":: Restarting iml-hyprpaper daemon..."
+    pkill -f "iml-hyprpaper" 2>/dev/null || true
+fi
+
+# Chờ tiến trình giải phóng socket cũ
+for _ in {1..15}; do
+    pgrep -f "qs.*shell\.qml" >/dev/null 2>&1 || break
+    sleep 0.1
+done
+
+echo ":: Launching iml-shell from $SHELL_DIR..."
+: > "$SHELL_LOG"
+setsid -f qs -p "$SHELL_DIR/shell.qml" >>"$SHELL_LOG" 2>&1
+
+sleep 0.4
+if pgrep -f "qs.*${SHELL_DIR}/shell\.qml" >/dev/null 2>&1; then
+    echo ":: Reloaded successfully. Log: $SHELL_LOG"
+else
+    echo ":: Shell failed to stay alive. Tail of $SHELL_LOG:" >&2
+    tail -n 25 "$SHELL_LOG" >&2
+    exit 1
+fi

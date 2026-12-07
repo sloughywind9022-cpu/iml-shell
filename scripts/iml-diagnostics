@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -u
+
+SHELL_DIR="${IML_SHELL_DIR:-}"
+if [[ -z "$SHELL_DIR" ]]; then
+    if [[ -f "$PWD/shell.qml" ]]; then
+        SHELL_DIR="$PWD"
+    elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/shell.qml" ]]; then
+        SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell"
+    else
+        SHELL_DIR="/usr/share/iml-shell"
+    fi
+fi
+
+
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[0;33m'
+CYAN=$'\033[0;36m'
+NC=$'\033[0m'
+
+ok()   { printf "  ${GREEN}[OK]${NC}   %s\n" "$*"; }
+warn() { printf "  ${YELLOW}[WARN]${NC} %s\n" "$*"; }
+err()  { printf "  ${RED}[FAIL]${NC} %s\n" "$*"; }
+
+printf "${CYAN}=== IML-SHELL SYSTEM DIAGNOSTICS ===${NC}\n"
+echo "Shell directory : $SHELL_DIR"
+echo "IML_SESSION     : ${IML_SESSION:-unset}"
+echo "Wayland display : ${WAYLAND_DISPLAY:-unset}"
+echo "Hyprland sig    : ${HYPRLAND_INSTANCE_SIGNATURE:-unset}"
+
+printf "\n${CYAN}[1/5] Core & Hardware Binaries${NC}\n"
+for bin in qs Hyprland hyprctl iml-hyprpaper hyprpaper-ipc nvidia-smi brightnessctl pactl wpctl bluetoothctl nmcli; do
+    if command -v "$bin" >/dev/null 2>&1; then
+        ok "$bin -> $(command -v "$bin")"
+    else
+        warn "$bin not found"
+    fi
+done
+
+printf "\n${CYAN}[2/5] Runtime Processes & Sockets${NC}\n"
+if pgrep -af "qs.*shell\.qml" >/dev/null 2>&1; then
+    ok "QuickShell active: $(pgrep -af "qs.*shell\.qml" | head -n1)"
+else
+    warn "QuickShell is not currently running"
+fi
+
+if pgrep -af "iml-hyprpaper" >/dev/null 2>&1; then
+    ok "iml-hyprpaper daemon active (PID: $(pgrep -f "iml-hyprpaper" | tr '\n' ' '))"
+else
+    warn "iml-hyprpaper daemon not running"
+fi
+
+RUNTIME_HYPR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}"
+WP_SOCK="$RUNTIME_HYPR/.iml-hyprpaper.sock"
+if [[ -S "$WP_SOCK" ]]; then
+    ok "Hyprwire wallpaper socket ready: $WP_SOCK"
+else
+    err "Wallpaper socket missing: $WP_SOCK"
+fi
+
+printf "\n${CYAN}[3/5] Structure & QML Singleton Integrity${NC}\n"
+if [[ -f "$SHELL_DIR/config/qmldir" ]]; then
+    ok "config/qmldir exists"
+else
+    err "config/qmldir missing (Theme singleton may fail to resolve)"
+fi
+
+if [[ -x "$SHELL_DIR/services/Wallpaper/ipc/build/hyprpaper-ipc" ]] || command -v hyprpaper-ipc >/dev/null 2>&1; then
+    ok "hyprpaper-ipc helper binary available"
+else
+    err "hyprpaper-ipc helper binary missing (run: iml-reload --rebuild-ipc)"
+fi
+
+printf "\n${CYAN}[4/5] Hyprland Monitors & Active Outputs${NC}\n"
+if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    hyprctl monitors -j 2>/dev/null | grep -E '"name"|"width"|"height"|"refreshRate"' | sed 's/^/  /' || warn "Could not query monitors"
+else
+    warn "Skipping monitor query (outside Hyprland session)"
+fi
+
+printf "\n${CYAN}[5/5] Static QML Lint Check${NC}\n"
+if command -v qmllint >/dev/null 2>&1; then
+    LINT_OUT="$(find "$SHELL_DIR" -name "*.qml" -exec qmllint {} + 2>&1 || true)"
+    if [[ -z "$LINT_OUT" ]]; then
+        ok "qmllint passed with 0 warnings/errors"
+    else
+        warn "qmllint reported issues:"
+        printf '%s\n' "$LINT_OUT" | sed 's/^/    /'
+    fi
+else
+    warn "qmllint not installed (install qt6-declarative to enable)"
+fi

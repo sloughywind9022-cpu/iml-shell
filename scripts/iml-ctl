@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SHELL_DIR="${IML_SHELL_DIR:-}"
+if [[ -z "$SHELL_DIR" ]]; then
+    if [[ -f "$PWD/shell.qml" ]]; then
+        SHELL_DIR="$PWD"
+    elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/shell.qml" ]]; then
+        SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell"
+    else
+        SHELL_DIR="/usr/share/iml-shell"
+    fi
+fi
+
+
+call_ipc() {
+    exec qs -p "$SHELL_DIR/shell.qml" ipc call "$@"
+}
+
+case "${1:-help}" in
+    wallpaper|wp)
+        call_ipc wallpaper "${2:-toggle}"
+        ;;
+    launcher|app)
+        call_ipc launcher "${2:-toggle}"
+        ;;
+    dashboard|dash)
+        call_ipc dashboard "${2:-toggle}"
+        ;;
+    control|cc)
+        call_ipc controlcenter "${2:-toggle}"
+        ;;
+    media)
+        call_ipc mediacenter "${2:-toggle}"
+        ;;
+    power|powermenu)
+        call_ipc powermenu "${2:-toggle}"
+        ;;
+    notifications|notif)
+        call_ipc notifications "${2:-toggle}"
+        ;;
+    reload)
+        shift
+        exec "$(dirname "$0")/iml-reload" "$@"
+        ;;
+    diag|doctor)
+        exec "$(dirname "$0")/iml-diagnostics"
+        ;;
+    safe|safemode)
+        exec "$(dirname "$0")/iml-safemode"
+        ;;
+    *)
+        cat << 'EOF'
+iml-ctl — Control CLI for iml-shell
+
+Usage:
+  iml-ctl wallpaper [open|close|toggle]
+  iml-ctl launcher  [open|close|toggle]
+  iml-ctl dashboard [open|close|toggle]
+  iml-ctl control   [open|close|toggle]
+  iml-ctl media     [open|close|toggle]
+  iml-ctl power     [open|close|toggle]
+  iml-ctl notif     [open|close|toggle]
+  iml-ctl reload    [--rebuild-ipc] [--with-wallpaper]
+  iml-ctl safemode
+  iml-ctl diag
+EOF
+        ;;
+esac
