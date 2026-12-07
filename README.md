@@ -1,4 +1,6 @@
 # IMMORTAL-SHELL: v0.1.7444-rev5
+This project should be able to run normally after v1.0
+For now this just a concept, can only run local and some of it's services might not run normally
 
 build with:
 quickshell: 0.3.2
