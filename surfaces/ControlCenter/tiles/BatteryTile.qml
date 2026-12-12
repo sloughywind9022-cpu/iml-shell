@@ -1,20 +1,21 @@
 import QtQuick
-import "../../config"
+import "../../../config"
 
 Rectangle {
     id: root
     property var runtime
     signal rightClicked()
+    readonly property bool inhibitActive: root.runtime?.inhibit?.active ?? false
 
     width: (parent.width - 10) / 2
     height: 76
     radius: 15
-    color: root.runtime?.audio.available && !root.runtime.audio.muted ? Theme.accentSurface : Theme.surfaceAlt
+    color: inhibitActive ? Theme.coralSubtle : (root.runtime?.battery.available ? Theme.accentSurface : Theme.surfaceAlt)
     Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
     border.width: 1
     border.color: tileMouse.pressed ? Theme.accentLight
-        : tileHover.hovered ? Theme.accent : Theme.borderSubtle
+        : inhibitActive ? Theme.coral : tileHover.hovered ? Theme.accent : Theme.borderSubtle
     Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
     Text {
@@ -25,12 +26,10 @@ Rectangle {
         anchors.rightMargin: 12
         width: parent.width - anchors.leftMargin - anchors.rightMargin
         text: {
-            const audio = root.runtime?.audio;
-            if (!audio || !audio.available) return "No Audio";
-            if (audio.muted) return "Audio Muted";
-            return audio.deviceName;
+            const batText = root.runtime?.battery.displayText ?? "Battery";
+            return inhibitActive ? (batText + "\nKeep awake · " + root.runtime.inhibit.startedAt) : batText;
         }
-        color: Theme.foreground
+        color: inhibitActive ? Theme.coral : Theme.foreground
         font.pixelSize: 14
         font.bold: true
         elide: Text.ElideRight
@@ -53,7 +52,7 @@ Rectangle {
             if (mouse.button === Qt.RightButton) {
                 root.rightClicked()
             } else {
-                if (root.runtime) root.runtime.audio.toggleMute()
+                if (root.runtime?.inhibit) root.runtime.inhibit.toggle(0)
             }
         }
     }

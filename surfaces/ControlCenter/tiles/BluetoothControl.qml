@@ -1,7 +1,7 @@
 
 import QtQuick
 import QtQuick.Controls
-import "../../config"
+import "../../../config"
 
 Rectangle {
     id: root

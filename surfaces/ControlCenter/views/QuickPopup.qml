@@ -1,7 +1,7 @@
-// surfaces/ControlCenter/QuickPopup.qml
+// surfaces/ControlCenter/views/QuickPopup.qml
 import QtQuick
 import QtQuick.Layouts
-import "../../config"
+import "../../../config"
 
 Rectangle {
     id: root

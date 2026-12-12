@@ -1,4 +1,4 @@
-# IMMORTAL-SHELL: v0.1.7444-rev5
+# IMMORTAL-SHELL: v0.1.7444-rev5-4
 This project should be able to run normally after v1.0
 For now this just a concept, can only run local and some of its services might not run normally
 

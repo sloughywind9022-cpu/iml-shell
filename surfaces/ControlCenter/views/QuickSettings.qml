@@ -1,6 +1,7 @@
-// surfaces/ControlCenter/QuickSettings.qml
+// surfaces/ControlCenter/views/QuickSettings.qml
 import QtQuick
-import "../../config"
+import "../../../config"
+import "../tiles"
 
 Column {
     id: root

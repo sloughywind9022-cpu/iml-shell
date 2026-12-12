@@ -2,7 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../../config"
+import "../../../config"
 
 Item {
     id: root
@@ -10,10 +10,10 @@ Item {
     property var runtime
     
     implicitWidth: parent ? parent.width : 0
-    implicitHeight: audioContent.implicitHeight
+    implicitHeight: brightnessContent.implicitHeight
     
     Column {
-        id: audioContent
+        id: brightnessContent
         
         width: parent.width
         spacing: 20
@@ -22,17 +22,11 @@ Item {
             width: parent.width
             
             Text {
-                text: root.runtime?.audio.muted
-                ? "󰝟  Volume"
-                : root.runtime?.audio.volumePercent < 30
-                ? "󰕿  Volume"
-                : root.runtime?.audio.volumePercent < 70
-                ? "󰖀  Volume"
-                : "󰕾  Volume"
+                text: (brightnessSlider.value < 30 ? "󰃞" :
+                brightnessSlider.value < 70 ? "󰃟" : "󰃠")
+                + "  Brightness"
                 
-                color: volumeSlider.hovered ? Theme.accentLight : Theme.foreground
-                font.pixelSize: 14
-                font.bold: true
+                color: brightnessSlider.hovered ? Theme.accentLight : Theme.foreground
                 
                 Behavior on color {
                     ColorAnimation {
@@ -41,15 +35,13 @@ Item {
                     }
                 }
                 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    
-                    onClicked: {
-                        if (root.runtime)
-                        root.runtime.audio.toggleMute()
-                    }
-                }
+                font.pixelSize: 14
+                font.bold: true
+            }
+            
+            Item {
+                width: 1
+                height: 1
             }
             
             Item {
@@ -58,15 +50,14 @@ Item {
             
             Text {
                 text: root.runtime
-                ? (root.runtime.audio.muted
-                ? "Muted"
-                : root.runtime.audio.volumePercent + "%")
+                ? Math.round(root.runtime.brightness.percent) + "%"
                 : "--%"
                 
                 font.family: "monospace"
                 horizontalAlignment: Text.AlignRight
-                color: volumeSlider.pressed ? Theme.accentDark
-                : volumeSlider.hovered ? Theme.accentLight : Theme.muted
+                
+                color: brightnessSlider.pressed ? Theme.accentDark
+                : brightnessSlider.hovered ? Theme.accentLight : Theme.muted
                 
                 Behavior on color {
                     ColorAnimation {
@@ -81,17 +72,18 @@ Item {
         }
         
         Slider {
-            id: volumeSlider
+            id: brightnessSlider
             
             width: parent.width
-            from: 0
-            implicitHeight: 20
+            from: 1
             to: 100
-            value: root.runtime?.audio.volumePercent ?? 50
+            implicitHeight: 20
+            
+            value: root.runtime?.brightness.percent ?? 50
             
             onValueChanged: {
-                if (volumeSlider.pressed && root.runtime)
-                root.runtime.audio.setVolume(value / 100)
+                if (brightnessSlider.pressed && root.runtime)
+                root.runtime.brightness.setBrightness(value)
             }
             
             WheelHandler {
@@ -101,14 +93,23 @@ Item {
                 onWheel: event => {
                     const step = event.angleDelta.y / 120 * 5
                     const nextValue = Math.max(
-                    volumeSlider.from,
-                    Math.min(volumeSlider.to, volumeSlider.value + step)
+                    brightnessSlider.from,
+                    Math.min(brightnessSlider.to, brightnessSlider.value + step)
                     )
                     
                     if (root.runtime)
-                    root.runtime.audio.setVolume(nextValue / 100)
+                    root.runtime.brightness.setBrightness(nextValue)
                     
                     event.accepted = true
+                }
+            }
+            
+            Behavior on value {
+                enabled: !brightnessSlider.pressed
+                
+                NumberAnimation {
+                    duration: 150
+                    easing.type: Easing.OutCubic
                 }
             }
             
@@ -116,15 +117,16 @@ Item {
                 implicitWidth: 300
                 implicitHeight: 10
                 
-                x: volumeSlider.leftPadding
-                y: volumeSlider.topPadding
-                + volumeSlider.availableHeight / 2 - height / 2
+                x: brightnessSlider.leftPadding
+                y: brightnessSlider.topPadding
+                + brightnessSlider.availableHeight / 2 - height / 2
                 
-                width: volumeSlider.availableWidth
+                width: brightnessSlider.availableWidth
                 height: implicitHeight
                 radius: height / 2
-                color: volumeSlider.pressed ? Theme.accentDark
-                : volumeSlider.hovered ? Theme.accentDark : Theme.borderSubtle
+                
+                color: brightnessSlider.pressed ? Theme.accentDark
+                : brightnessSlider.hovered ? Theme.accentDark : Theme.borderSubtle
                 
                 Behavior on color {
                     ColorAnimation {
@@ -134,12 +136,12 @@ Item {
                 }
                 
                 Rectangle {
-                    width: volumeSlider.visualPosition * parent.width
+                    width: brightnessSlider.visualPosition * parent.width
                     height: parent.height
                     radius: height / 2
                     
-                    color: volumeSlider.pressed ? Theme.accentDark
-                    : volumeSlider.hovered ? Theme.accentLight : Theme.accent
+                    color: brightnessSlider.pressed ? Theme.accentDark
+                    : brightnessSlider.hovered ? Theme.accentLight : Theme.accent
                     
                     Behavior on color {
                         ColorAnimation {
@@ -154,12 +156,12 @@ Item {
                 implicitWidth: 18
                 implicitHeight: 18
                 
-                x: volumeSlider.leftPadding
-                + volumeSlider.visualPosition
-                * (volumeSlider.availableWidth - width)
+                x: brightnessSlider.leftPadding
+                + brightnessSlider.visualPosition
+                * (brightnessSlider.availableWidth - width)
                 
-                y: volumeSlider.topPadding
-                + volumeSlider.availableHeight / 2 - height / 2
+                y: brightnessSlider.topPadding
+                + brightnessSlider.availableHeight / 2 - height / 2
                 
                 width: implicitWidth
                 height: implicitHeight
@@ -167,8 +169,9 @@ Item {
                 
                 color: Theme.foreground
                 border.width: 2
-                border.color: volumeSlider.pressed ? Theme.accentDark
-                : volumeSlider.hovered ? Theme.accentLight : Theme.accent
+                
+                border.color: brightnessSlider.pressed ? Theme.accentDark
+                : brightnessSlider.hovered ? Theme.accentLight : Theme.accent
                 
                 Behavior on border.color {
                     ColorAnimation {
@@ -177,17 +180,18 @@ Item {
                     }
                 }
                 
-                scale: volumeSlider.pressed ? 0.9
-                : volumeSlider.hovered ? 1.2 : 1.0
+                scale: brightnessSlider.pressed ? 0.9
+                : brightnessSlider.hovered ? 1.2 : 1.0
                 
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -4
                     radius: width / 2
+                    
                     color: "transparent"
                     border.width: 2
                     border.color: "#668ab4f8"
-                    opacity: volumeSlider.hovered ? 1 : 0
+                    opacity: brightnessSlider.hovered ? 1 : 0
                     
                     Behavior on opacity {
                         NumberAnimation {
@@ -202,15 +206,6 @@ Item {
                         duration: 150
                         easing.type: Easing.OutCubic
                     }
-                }
-            }
-            
-            Behavior on value {
-                enabled: !volumeSlider.pressed
-                
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
                 }
             }
         }

@@ -4,6 +4,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import "../../config"
+import "views"
+import "controls"
 
 PopupWindow {
     id: root
