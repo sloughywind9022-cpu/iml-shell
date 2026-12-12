@@ -1,0 +1,29 @@
+# Build artifacts
+build/
+.cache/
+*.o
+*.so
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Backup files
+*.bak
+*.tmp
+*~
+
+# Archives
+*.zip
+*.tar.gz
+
+# IDE
+.vscode/
+.idea/
+
+# Local environment
+.env
+.env.*
+!.env.example
