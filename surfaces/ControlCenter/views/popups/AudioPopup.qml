@@ -12,35 +12,11 @@ ColumnLayout {
 
     Repeater {
         model: root.runtime?.audio.sinks ?? []
-        delegate: Rectangle {
+        delegate: AudioDeviceRow {
             required property var modelData
-            readonly property bool isDefault: modelData.id === root.runtime?.audio.sink?.id
-            Layout.fillWidth: true
-            height: 34
-            radius: 8
-            color: isDefault ? Theme.accentSurface : Theme.surfaceAlt
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10; anchors.rightMargin: 10
-                spacing: 8
-                Text {
-                    text: isDefault ? "◉" : "○"
-                    color: isDefault ? Theme.coral : Theme.muted
-                    font.pixelSize: 14
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: modelData.description || modelData.name
-                    color: Theme.foreground; font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.runtime?.audio.setDefaultSink(modelData)
-            }
+            selected: modelData.id === root.runtime?.audio.sink?.id
+            deviceLabel: modelData.description || modelData.name
+            onActivated: root.runtime?.audio.setDefaultSink(modelData)
         }
     }
 
@@ -50,35 +26,11 @@ ColumnLayout {
 
     Repeater {
         model: root.runtime?.audio.sources ?? []
-        delegate: Rectangle {
+        delegate: AudioDeviceRow {
             required property var modelData
-            readonly property bool isDefault: modelData.id === root.runtime?.audio.source?.id
-            Layout.fillWidth: true
-            height: 34
-            radius: 8
-            color: isDefault ? Theme.accentSurface : Theme.surfaceAlt
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10; anchors.rightMargin: 10
-                spacing: 8
-                Text {
-                    text: isDefault ? "◉" : "○"
-                    color: isDefault ? Theme.coral : Theme.muted
-                    font.pixelSize: 14
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: modelData.description || modelData.name
-                    color: Theme.foreground; font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.runtime?.audio.setDefaultSource(modelData)
-            }
+            selected: modelData.id === root.runtime?.audio.source?.id
+            deviceLabel: modelData.description || modelData.name
+            onActivated: root.runtime?.audio.setDefaultSource(modelData)
         }
     }
 }

@@ -5,18 +5,18 @@ Rectangle {
     id: root
     property var runtime
     signal rightClicked()
-
+    
     width: (parent.width - 10) / 2
     height: 76
     radius: 15
     color: root.runtime?.audio.available && !root.runtime.audio.muted ? Theme.accentSurface : Theme.surfaceAlt
     Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
+    
     border.width: 1
     border.color: tileMouse.pressed ? Theme.accentLight
-        : tileHover.hovered ? Theme.accent : Theme.borderSubtle
+    : tileHover.hovered ? Theme.accent : Theme.borderSubtle
     Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
+    
     Text {
         anchors.left: parent.left
         anchors.leftMargin: 14
@@ -36,7 +36,7 @@ Rectangle {
         elide: Text.ElideRight
         maximumLineCount: 2
     }
-
+    
     HoverHandler { id: tileHover }
     Rectangle {
         anchors.fill: parent

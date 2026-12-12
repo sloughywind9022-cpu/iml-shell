@@ -68,16 +68,18 @@ PopupWindow {
     anchor.rect.x: root.anchorWindow.width - width - 12
     anchor.rect.y: root.anchorWindow.height
     // Khi mở subpopup thì nở rộng thêm 330px sang bên trái, card chính vẫn ghim sát mép phải!
-    implicitWidth: hasSubPopup ? 730 : 400
+    readonly property int panelWidth: 450
+    readonly property int popupGap: 10
+    implicitWidth: panelWidth + (hasSubPopup ? quickPopup.width + popupGap : 0)
     implicitHeight: 600
     color: "transparent"
     visible: root.opened
     
     // Vùng cầu nối tàng hình 10px giữa QuickPopup và ControlCenter để chuột đi qua không bị đứt hover
     Item {
-        x: 320
+        x: quickPopup.width
         y: 80
-        width: 10
+        width: root.popupGap
         height: 440
         visible: root.hasSubPopup
         HoverHandler { id: bridgeHover }
@@ -95,7 +97,7 @@ PopupWindow {
     
     // Card Control Center chính bên phải
     Rectangle {
-        width: 400
+        width: root.panelWidth
         height: 600
         anchors.right: parent.right
         anchors.top: parent.top
