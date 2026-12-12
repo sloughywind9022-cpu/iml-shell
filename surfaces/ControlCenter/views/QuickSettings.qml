@@ -7,6 +7,7 @@ Column {
     id: root
     property var runtime
     signal subPopupRequested(string category)
+    readonly property int animationPadding: 10
     spacing: 14
 
     Text {
@@ -16,29 +17,41 @@ Column {
         font.bold: true
     }
 
-    Grid {
+    Item {
         width: parent.width
-        columns: 2
-        spacing: 10
-    
-        NetworkControl {
-            runtime: root.runtime
-            onRightClicked: root.subPopupRequested("network")
-        }
-    
-        BluetoothControl {
-            runtime: root.runtime
-            onRightClicked: root.subPopupRequested("bluetooth")
-        }
-    
-        AudioTile {
-            runtime: root.runtime
-            onRightClicked: root.subPopupRequested("audio")
-        }
+        height: settingsGrid.implicitHeight + 2 * root.animationPadding
 
-        BatteryTile {
-            runtime: root.runtime
-            onRightClicked: root.subPopupRequested("battery")
+        Grid {
+            id: settingsGrid
+            width: parent.width - 2 * root.animationPadding
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: root.animationPadding
+            columns: 2
+            spacing: 14
+
+            NetworkControl {
+                width: (parent.width - parent.spacing) / 2
+                runtime: root.runtime
+                onRightClicked: root.subPopupRequested("network")
+            }
+
+            BluetoothControl {
+                width: (parent.width - parent.spacing) / 2
+                runtime: root.runtime
+                onRightClicked: root.subPopupRequested("bluetooth")
+            }
+
+            AudioTile {
+                width: (parent.width - parent.spacing) / 2
+                runtime: root.runtime
+                onRightClicked: root.subPopupRequested("audio")
+            }
+
+            BatteryTile {
+                width: (parent.width - parent.spacing) / 2
+                runtime: root.runtime
+                onRightClicked: root.subPopupRequested("battery")
+            }
         }
     }
 }
