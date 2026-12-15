@@ -1,4 +1,4 @@
-# IMMORTAL-SHELL: v0.1.7444-rev6
+
 This project should be able to run normally after v1.0
 For now this just a concept, can only run local and some of its services might not run normally
 
@@ -50,7 +50,7 @@ iml-shell/
 │ ├── DEVELOPMENT.md
 │ ├── SERVICES.md
 │ ├── SESSION.md
-│ └── THEMING.md
+│ ├── THEMING.md
 │ └── keybindsetting.md
 ├── packaging
 │ ├── PKGBUILD
@@ -69,6 +69,8 @@ iml-shell/
 │ │ └── Battery.qml
 │ ├── Bluetooth
 │ │ └── Bluetooth.qml
+│ ├── Bridge
+│ │ └── Bridge.qml
 │ ├── Hyprland
 │ │ ├── Hyprland.qml
 │ │ ├── Monitor.qml
@@ -121,13 +123,27 @@ iml-shell/
 ├── shell.qml
 ├── surfaces
 │ ├── ControlCenter
-│ │ ├── AudioControl.qml
-│ │ ├── BluetoothControl.qml
-│ │ ├── BrightnessControl.qml
 │ │ ├── ControlCenter.qml
-│ │ ├── NetworkControl.qml
-│ │ ├── PowerControl.qml
-│ │ └── QuickPopup.qml
+│ │ ├── controls
+│ │ │ ├── AudioControl.qml
+│ │ │ ├── BrightnessControl.qml
+│ │ │ └── PowerControl.qml
+│ │ ├── tiles
+│ │ │ ├── AudioTile.qml
+│ │ │ ├── BatteryTile.qml
+│ │ │ ├── BluetoothControl.qml
+│ │ │ └── NetworkControl.qml
+│ │ └── views
+│ │ ├── QuickActions.qml
+│ │ ├── QuickPopup.qml
+│ │ ├── QuickSettings.qml
+│ │ └── popups
+│ │ ├── AudioDeviceRow.qml
+│ │ ├── AudioPopup.qml
+│ │ ├── BatteryPopup.qml
+│ │ ├── BluetoothPopup.qml
+│ │ ├── NetworkPopup.qml
+│ │ └── PopupToggle.qml
 │ ├── Dashboard
 │ │ ├── Dashboard.qml
 │ │ ├── NetworkPanel.qml
@@ -169,5 +185,4 @@ iml-shell/
 └── wallpaper
 └── hyprpaper.conf
 
-49 directories, 104 files
-
+54 directories, 116 files
