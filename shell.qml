@@ -16,6 +16,11 @@ PanelWindow {
     id: root
     
     property Shell runtime
+    property bool controlPinned: false
+    property bool mediaPinned: false
+    property bool suppressMediaHover: false
+    readonly property bool mediaHoverActive: topBar.centerHovered || mediaCenter.hovered
+    onMediaHoverActiveChanged: if (!mediaHoverActive) suppressMediaHover = false
     
     
     implicitHeight: 64
@@ -33,14 +38,17 @@ PanelWindow {
         anchors.fill: parent
         runtime: root.runtime
         panelWindow: root
+        controlPopup: controlCenter
+        controlPinned: root.controlPinned
+        onNotificationToggleRequested: notificationCenter.historyOpened = !notificationCenter.historyOpened
     }
-    
+
     MediaCenter {
         id: mediaCenter
         
         mediaService: root.runtime.media
         
-        opened: topBar.centerHovered || mediaCenter.hovered
+        opened: root.mediaPinned || (root.mediaHoverActive && !root.suppressMediaHover)
     }
     
     WallpaperSelector {
@@ -55,12 +63,14 @@ PanelWindow {
     
     ControlCenter {
         id: controlCenter
+        hoverHandler: function(hovered) { topBar.handleControlHover(hovered) }
         
         anchorWindow: root
         runtime: root.runtime
     }
     
-    NotificationCenter{
+    NotificationCenter {
+        id: notificationCenter
         runtime: root.runtime
     }
     
@@ -115,53 +125,90 @@ PanelWindow {
     }
     
     IpcHandler {
+        target: "controlcenter"
+        function open() { root.controlPinned = true; controlCenter.opened = true }
+        function close() { root.controlPinned = false; controlCenter.opened = false }
+        function toggle() {
+            if (controlCenter.opened) close()
+            else open()
+        }
+    }
+
+    IpcHandler {
+        target: "mediacenter"
+        function open() { root.suppressMediaHover = false; root.mediaPinned = true }
+        function close() {
+            root.suppressMediaHover = root.mediaHoverActive
+            root.mediaPinned = false
+        }
+        function toggle() {
+            if (mediaCenter.opened) close()
+            else open()
+        }
+    }
+
+    IpcHandler {
         target: "shell"
-        
-        function volumeUp() {
+
+        function volumeUp(): string {
+            if (!root.runtime.audio.available) return "unavailable"
             root.runtime.audio.setVolume(root.runtime.audio.volume + 0.05)
+            return "accepted"
         }
-        
-        function volumeDown() {
+        function volumeDown(): string {
+            if (!root.runtime.audio.available) return "unavailable"
             root.runtime.audio.setVolume(root.runtime.audio.volume - 0.05)
+            return "accepted"
         }
-        
-        function volumeMute() {
+        function volumeMute(): string {
+            if (!root.runtime.audio.available) return "unavailable"
             root.runtime.audio.toggleMute()
+            return "accepted"
         }
-        
-        function brightnessUp() {
+        function brightnessUp(): string {
+            if (!root.runtime.brightness.canSet) return "unavailable"
             root.runtime.brightness.setBrightness(root.runtime.brightness.percent + 5)
+            return "accepted"
         }
-        
-        function brightnessDown() {
+        function brightnessDown(): string {
+            if (!root.runtime.brightness.canSet) return "unavailable"
             root.runtime.brightness.setBrightness(root.runtime.brightness.percent - 5)
+            return "accepted"
         }
-        
-        function cyclePower() {
-            const order = root.runtime.power.profiles
-            if (!root.runtime.power.available || order.length === 0) return
-            const idx = order.indexOf(root.runtime.power.profile)
-            root.runtime.power.setProfile(order[(idx + 1) % order.length])
+        function cyclePower(): string {
+            const power = root.runtime.power
+            const order = power.profiles
+            if (!power.available || order.length === 0) return "unavailable"
+            if (power.profileSetter.running || power.profileReader.running) return "busy"
+            const idx = order.indexOf(power.profile)
+            power.setProfile(order[(idx + 1) % order.length])
+            return "accepted"
         }
-        
-        function mediaToggle() {
+        function mediaToggle(): string {
+            if (!root.runtime.media.canToggle) return "unavailable"
             root.runtime.media.togglePlaying()
+            return "accepted"
         }
-        
-        function mediaNext() {
+        function mediaNext(): string {
+            if (!root.runtime.media.canNext) return "unavailable"
             root.runtime.media.next()
+            return "accepted"
         }
-        
-        function mediaPrevious() {
+        function mediaPrevious(): string {
+            if (!root.runtime.media.canPrevious) return "unavailable"
             root.runtime.media.previous()
+            return "accepted"
         }
-        
-        function clearNotifs() {
+        function mediaStop(): string {
+            return root.runtime.media.stopPlayback() ? "accepted" : "unavailable"
+        }
+        function clearNotifs(): string {
             const list = root.runtime?.notifications?.model?.values ?? []
             for (let i = list.length - 1; i >= 0; i--) {
                 list[i].dismiss()
             }
+            return "accepted"
         }
     }
-    
+
 }

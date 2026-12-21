@@ -59,9 +59,29 @@ PopupWindow {
         executeAction(action)
     }
     
+    function cancelAction() {
+        root.pendingAction = ""
+    }
+
+    function confirmAction() {
+        const action = root.pendingAction
+
+        if (!root.opened || (action !== "reboot" && action !== "poweroff"))
+            return
+
+        root.pendingAction = ""
+
+        if (root.runtime?.powerActions?.busy)
+            return
+
+        root.executeAction(action)
+    }
+
     onOpenedChanged: {
-        if (!opened)
-        activeSubPopup = ""
+        if (!opened) {
+            activeSubPopup = ""
+            root.cancelAction()
+        }
     }
     
     anchor.window: root.anchorWindow
@@ -166,7 +186,10 @@ PopupWindow {
                 QuickActions {
                     width: parent.width
                     runtime: root.runtime
+                    pendingAction: root.pendingAction
                     onActionRequested: action => root.requestAction(action)
+                    onActionConfirmed: root.confirmAction()
+                    onActionCancelled: root.cancelAction()
                 }
             }
             

@@ -1,10 +1,14 @@
 import QtQuick
+import QtQuick.Controls
 import "../../../config"
 
 Column {
     id: actionsRoot
     property var runtime
+    property string pendingAction: ""
     signal actionRequested(string action)
+    signal actionConfirmed()
+    signal actionCancelled()
     width: parent.width
     spacing: 8
 
@@ -16,6 +20,7 @@ Column {
     }
 
     Grid {
+        visible: actionsRoot.pendingAction === ""
         width: parent.width
         columns: 2
         spacing: 8
@@ -81,4 +86,50 @@ Column {
             }
         }
     }
+    Column {
+        visible: actionsRoot.pendingAction === "reboot"
+                 || actionsRoot.pendingAction === "poweroff"
+        width: parent.width
+        spacing: 8
+
+        Text {
+            width: parent.width
+            text: actionsRoot.pendingAction === "reboot"
+                  ? "Restart the computer? Unsaved work may be lost."
+                  : "Shut down the computer? Unsaved work may be lost."
+            wrapMode: Text.WordWrap
+            color: Theme.coralLight
+            font.pixelSize: 12
+        }
+
+        Row {
+            width: parent.width
+            spacing: 8
+
+            Button {
+                width: (parent.width - 8) / 2
+                height: 40
+                text: "Cancel"
+                onClicked: actionsRoot.actionCancelled()
+            }
+
+            Button {
+                width: (parent.width - 8) / 2
+                height: 40
+                text: actionsRoot.pendingAction === "reboot" ? "Reboot" : "Shutdown"
+                enabled: !(actionsRoot.runtime?.powerActions?.busy ?? false)
+                onClicked: actionsRoot.actionConfirmed()
+            }
+        }
+    }
+
+    Text {
+        width: parent.width
+        visible: text.length > 0
+        text: actionsRoot.runtime?.powerActions?.lastError ?? ""
+        color: Theme.danger
+        wrapMode: Text.WordWrap
+        font.pixelSize: 11
+    }
+
 }

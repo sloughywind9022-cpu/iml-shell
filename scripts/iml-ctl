@@ -15,58 +15,89 @@ if [[ "${1:-}" == "--print-shell-dir" ]]; then
 fi
 
 
+DRY_RUN=0
+if [[ "${1:-}" == "--dry-run" ]]; then
+    DRY_RUN=1
+    shift
+fi
+
+usage() {
+    printf "%s\n" "iml-ctl [--dry-run] dashboard|launcher|wallpaper|control|media|notifications [open|close|toggle]" \
+        "iml-ctl shell volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs" \
+        "iml-ctl media play-pause|next|previous|stop" \
+        "iml-ctl power cycle" \
+        "iml-ctl reload|safemode|diag"
+}
+
+reject() {
+    printf "ImL: unsupported action: %s\n" "$*" >&2
+    exit 2
+}
+
 call_ipc() {
+    if (( DRY_RUN )); then
+        printf "%s %s\n" "$1" "$2"
+        return
+    fi
     SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
     exec qs -p "$SHELL_DIR/shell.qml" ipc call "$@"
 }
 
-case "${1:-help}" in
-    wallpaper|wp)
-        call_ipc wallpaper "${2:-toggle}"
-        ;;
-    launcher|app)
-        call_ipc launcher "${2:-toggle}"
-        ;;
-    dashboard|dash)
-        call_ipc dashboard "${2:-toggle}"
-        ;;
-    control|cc)
-        call_ipc controlcenter "${2:-toggle}"
-        ;;
-    media)
-        call_ipc mediacenter "${2:-toggle}"
-        ;;
-    power|powermenu)
-        call_ipc powermenu "${2:-toggle}"
-        ;;
-    notifications|notif)
-        call_ipc notifications "${2:-toggle}"
-        ;;
+panel() {
+    case "$2" in
+        open|close|toggle) call_ipc "$1" "$2" ;;
+        *) reject "$1 $2" ;;
+    esac
+}
+
+command="${1:-help}"
+action="${2:-toggle}"
+case "$command" in
     reload)
+        (( DRY_RUN == 0 )) || reject "dry-run reload"
         shift
         exec "$IML_SCRIPT_DIR/iml-reload" "$@"
         ;;
-    diag|doctor)
-        exec "$IML_SCRIPT_DIR/iml-diagnostics"
-        ;;
-    safe|safemode)
-        exec "$IML_SCRIPT_DIR/iml-safemode"
+    diag|doctor|safe|safemode)
+        (( DRY_RUN == 0 && $# == 1 )) || reject "$command"
+        if [[ "$command" == diag || "$command" == doctor ]]; then
+            exec "$IML_SCRIPT_DIR/iml-diagnostics"
+        else
+            exec "$IML_SCRIPT_DIR/iml-safemode"
+        fi
         ;;
     *)
-        cat << 'EOF'
-iml-ctl — Control CLI for iml-shell
-
-Usage:
-  iml-ctl wallpaper [open|close|toggle]
-  iml-ctl launcher  [open|close|toggle]
-  iml-ctl dashboard [open|close|toggle]
-  iml-ctl control   [open|close|toggle]
-  iml-ctl media     [open|close|toggle]
-  iml-ctl power     [open|close|toggle]
-  iml-ctl notif     [open|close|toggle]
-  iml-ctl reload    [--rebuild-ipc] [--with-wallpaper]
-  iml-ctl safemode
-  iml-ctl diag
-EOF
+        (( $# <= 2 )) || reject "too many arguments"
         ;;
+esac
+
+case "$command" in
+    dashboard|dash|launcher|app) panel dashboard "$action" ;;
+    wallpaper|wp) panel wallpaper "$action" ;;
+    control|cc|controlcenter) panel controlcenter "$action" ;;
+    notifications|notif) panel notifications "$action" ;;
+    media|mediacenter)
+        case "$action" in
+            play-pause) call_ipc shell mediaToggle ;;
+            next) call_ipc shell mediaNext ;;
+            previous) call_ipc shell mediaPrevious ;;
+            stop) call_ipc shell mediaStop ;;
+            *) panel mediacenter "$action" ;;
+        esac
+        ;;
+    power|powermenu)
+        case "$action" in
+            cycle) call_ipc shell cyclePower ;;
+            *) reject "standalone power menu unavailable; use control or power cycle" ;;
+        esac
+        ;;
+    shell)
+        case "$action" in
+            volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs)
+                call_ipc shell "$action" ;;
+            *) reject "shell $action" ;;
+        esac
+        ;;
+    help|-h|--help) usage ;;
+    *) reject "$command" ;;
 esac

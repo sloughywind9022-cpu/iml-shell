@@ -116,6 +116,12 @@ QtObject {
         activePlayer.previous()
     }
     
+    function stopPlayback(): bool {
+        if (!activePlayer || !activePlayer.canControl) return false
+        activePlayer.stop()
+        return true
+    }
+
     function raisePlayer() {
         if (activePlayer && activePlayer.canRaise)
         activePlayer.raise()

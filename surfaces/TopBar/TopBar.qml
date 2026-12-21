@@ -1,5 +1,3 @@
-import "../ControlCenter"
-import "../Notifications"
 import QtQuick
 import Quickshell
 import "../../config"
@@ -10,6 +8,14 @@ Item {
     property var runtime
     property var panelWindow
     property bool centerHovered: false
+    property var controlPopup: null
+    property bool controlPinned: false
+    signal notificationToggleRequested()
+
+    function handleControlHover(hovered) {
+        if (hovered) closeTimer.stop()
+        else closeTimer.start()
+    }
     
     
     anchors.fill: parent
@@ -109,7 +115,7 @@ Item {
             onHoveredChanged: {
                 if (hovered) {
                     closeTimer.stop()
-                    controlCenter.opened = true
+                    if (root.controlPopup) root.controlPopup.opened = true
                 } else {
                     closeTimer.start()
                 }
@@ -162,10 +168,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached([
-                "sh", "-c",
-                "qs -p \"$HOME/.config/iml-shell\" ipc call notifications toggle"
-            ])
+            onClicked: root.notificationToggleRequested()
         }
     }
     
@@ -174,7 +177,7 @@ Item {
         id: closeTimer
         
         interval: 250
-        onTriggered: controlCenter.opened = false
+        onTriggered: if (!root.controlPinned && root.controlPopup) root.controlPopup.opened = false
     }
     Timer {
         id: centerCloseTimer
@@ -186,17 +189,5 @@ Item {
         }
     }
     
-    ControlCenter {
-        id: controlCenter
-        
-        runtime: root.runtime
-        anchorWindow: root.panelWindow
-        hoverHandler: function(hovered) {
-            if (hovered)
-            closeTimer.stop();
-            else
-            closeTimer.start();
-        }
-    }
-    
+
 }

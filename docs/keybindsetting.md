@@ -1,7 +1,7 @@
 -- ==================== ImL Shell ====================
-local iml_ipc = "qs -p ~/.config/iml-shell ipc call"
+local iml_ipc = [[bash "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/scripts/iml-ctl"]]
 
--- Giữ nguyên SUPER + ALT + D để mở Dashboard song song với Caelestia
+-- Giữ nguyên SUPER + D để mở Dashboard song song với Caelestia
 create_bind("SUPER + D", hl.dsp.exec_cmd(iml_ipc .. " dashboard toggle"))
 
 -- Chuyển nhanh Power Profile (Saver -> Balanced -> Performance)
