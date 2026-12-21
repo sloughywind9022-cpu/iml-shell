@@ -49,9 +49,9 @@ Item {
             }
             
             Text {
-                text: root.runtime
-                ? Math.round(root.runtime.brightness.percent) + "%"
-                : "--%"
+                text: root.runtime?.brightness?.available
+                ? (root.runtime.brightness.lastError ? "Write failed" : Math.round(root.runtime.brightness.percent) + "%" + (root.runtime.brightness.canSet ? "" : " (RO)"))
+                : "N/A"
                 
                 font.family: "monospace"
                 horizontalAlignment: Text.AlignRight
@@ -79,15 +79,18 @@ Item {
             to: 100
             implicitHeight: 20
             
-            value: root.runtime?.brightness.percent ?? 50
+            enabled: root.runtime?.brightness?.canSet ?? false
+            opacity: enabled ? 1 : 0.45
+            value: root.runtime?.brightness?.percent ?? 0
             
-            onValueChanged: {
-                if (brightnessSlider.pressed && root.runtime)
+            onMoved: {
+                if (brightnessSlider.enabled && root.runtime)
                 root.runtime.brightness.setBrightness(value)
             }
             
             WheelHandler {
                 target: null
+                enabled: brightnessSlider.enabled
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 
                 onWheel: event => {

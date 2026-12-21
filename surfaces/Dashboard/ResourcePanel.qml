@@ -54,7 +54,7 @@ Flickable {
         running: root.visible
         repeat: true
         onTriggered: {
-            let cList = [...root.cpuHistory, root.cpuUsage]
+            let cList = root.runtime?.cpu?.available ? [...root.cpuHistory, root.cpuUsage] : []
             if (cList.length > 30) cList.shift()
             root.cpuHistory = cList
             
@@ -62,7 +62,7 @@ Flickable {
             if (mList.length > 30) mList.shift()
             root.memHistory = mList
             
-            let gList = [...root.gpuHistory, root.gpuUsage]
+            let gList = root.runtime?.gpu?.usageAvailable ? [...root.gpuHistory, root.gpuUsage] : []
             if (gList.length > 30) gList.shift()
             root.gpuHistory = gList
             
@@ -93,7 +93,7 @@ Flickable {
                 
                 Text {
                     Layout.fillWidth: true
-                    text: root.runtime?.cpu?.model ?? "CPU"
+                    text: root.runtime?.cpu?.model || "CPU"
                     color: Theme.foreground
                     font.pixelSize: 12
                     font.bold: true
@@ -109,13 +109,13 @@ Flickable {
                         Layout.preferredWidth: 82
                         spacing: 2
                         Text {
-                            text: root.cpuUsage.toFixed(1) + "%"
+                            text: root.runtime?.cpu?.available ? root.cpuUsage.toFixed(1) + "%" : "N/A"
                             color: Theme.coral
                             font.pixelSize: 20
                             font.bold: true
                         }
                         Text {
-                            text: (root.runtime?.cpu?.frequencyGHz ?? 0).toFixed(2) + " GHz"
+                            text: root.runtime?.cpu?.frequencyAvailable ? root.runtime.cpu.frequencyGHz.toFixed(2) + " GHz" : "N/A"
                             color: Theme.foregroundMuted
                             font.pixelSize: 11
                         }
@@ -125,7 +125,7 @@ Flickable {
                                 const tempStr = temp?.available && Number.isFinite(temp.cpu)
                                 ? temp.cpu.toFixed(1) + "°C"
                                 : "N/A"
-                                return `${root.runtime?.cpu?.coreCount ?? 0}C/${root.runtime?.cpu?.threadCount ?? 0}T · ${tempStr}`
+                                return `${root.runtime?.cpu?.coreCount || "?"}C/${root.runtime?.cpu?.threadCount || "?"}T · ${tempStr}`
                             }
                             color: Theme.coralLight
                             font.pixelSize: 10
@@ -237,18 +237,18 @@ Flickable {
                         Layout.preferredWidth: 96
                         spacing: 2
                         Text {
-                            text: `${root.gpuUsage.toFixed(0)}%`
+                            text: root.runtime?.gpu?.usageAvailable ? root.gpuUsage.toFixed(0) + "%" : "N/A"
                             color: Theme.purple
                             font.pixelSize: 20
                             font.bold: true
                         }
                         Text {
-                            text: `VRAM ${((root.runtime?.gpu?.memoryUsed ?? 0) / 1024).toFixed(1)}/${((root.runtime?.gpu?.memoryTotal ?? 0) / 1024).toFixed(1)}G`
+                            text: root.runtime?.gpu?.memoryAvailable ? `VRAM ${(root.runtime.gpu.memoryUsed / 1024).toFixed(1)}/${(root.runtime.gpu.memoryTotal / 1024).toFixed(1)}G` : "VRAM N/A"
                             color: Theme.foregroundMuted
                             font.pixelSize: 10
                         }
                         Text {
-                            text: `${(root.runtime?.gpu?.temperature ?? 0).toFixed(1)}°C · ${(root.runtime?.gpu?.power ?? 0).toFixed(1)}W`
+                            text: (root.runtime?.gpu?.temperatureAvailable ? root.runtime.gpu.temperature.toFixed(1) + "°C" : "N/A") + " · " + (root.runtime?.gpu?.powerAvailable ? root.runtime.gpu.power.toFixed(1) + "W" : "N/A")
                             color: Theme.foregroundMuted
                             font.pixelSize: 10
                         }

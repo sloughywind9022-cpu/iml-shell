@@ -1,87 +1,52 @@
 import QtQuick
-import Quickshell
 import Quickshell.Io
+import "../System/Hardware.js" as HW
 
 QtObject {
     id: service
-    
-    property string profile: "balanced"
+
+    property string profile: ""
+    property var profiles: []
+    readonly property bool available: profiles.length > 0 && profile !== ""
+    signal profileSwitched()
+
     property Process profileReader: Process {
-        id: profileReader
-        
-        command: ["powerprofilesctl", "get"]
-        
+        command: ["sh", "-c", "if command -v powerprofilesctl >/dev/null 2>&1; then LC_ALL=C powerprofilesctl list 2>/dev/null; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const result = text.trim();
-                
-                if (["power-saver", "balanced", "performance"].includes(result))
-                service.profile = result;
+                const result = HW.parsePowerProfiles(text)
+                const previous = service.profile
+                service.profiles = result.profiles
+                service.profile = result.active
+                if (previous !== "" && service.profile !== "" && previous !== service.profile)
+                    service.profileSwitched()
             }
         }
     }
+
+    function refresh() {
+        if (!profileReader.running && !profileSetter.running) profileReader.running = true
+    }
+
     property Process profileSetter: Process {
-        command: ["powerprofilesctl", "set", "balanced"]
-        
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0) {
-                const selected = command[2];
-                
-                if (["power-saver", "balanced", "performance"].includes(selected))
-                service.profile = selected;
-            }
-            
+        onExited: function(exitCode) {
+            service.refresh()
         }
     }
-    property Process profileMonitor: Process {
-        command: [
-            "gdbus",
-            "monitor",
-            "--system",
-            "--dest", "net.hadess.PowerProfiles",
-            "--object-path", "/net/hadess/PowerProfiles"
-        ]
-        
-        onStarted: {
-            console.log("PPD monitor started:", processId);
-        }
-        
-        stdout: SplitParser {
-            splitMarker: "\n"
-            
-            onRead: data => {
-                const match = data.match(
-                /'ActiveProfile': <'(power-saver|balanced|performance)'>/
-                );
-                
-                if (match && service.profile !== match[1]) {
-                    service.profile = match[1];
-                }
-            }
-        }
-        
-        Component.onCompleted: {
-            running = true;
-        }
+
+    property Timer profilePoll: Timer {
+        interval: 5000
+        repeat: true
+        running: true
+        onTriggered: service.refresh()
     }
-    Component.onCompleted: {
-        profileReader.running = true;
-    }
-    
+
+    Component.onCompleted: refresh()
+
     function setProfile(value) {
-        if (!["power-saver", "balanced", "performance"].includes(value))
-        return;
-        
-        if (profileSetter.running) {
-            return;
-        }
-        
-        profileSetter.command = [
-            "powerprofilesctl",
-            "set",
-            value
-        ];
-        
-        profileSetter.running = true;
+        if (!available || !profiles.includes(value) || profileSetter.running || profileReader.running)
+            return
+        profileSetter.command = ["powerprofilesctl", "set", value]
+        profileSetter.running = true
     }
 }

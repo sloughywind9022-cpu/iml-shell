@@ -86,7 +86,7 @@ PanelWindow {
     }
     
     Connections {
-        function onPercentChanged() {
+        function onLevelChanged() {
             osd.osdType = "brightness";
             osd.value = root.runtime.brightness.percent / 100;
             osd.muted = false;
@@ -99,7 +99,7 @@ PanelWindow {
     Connections {
         target: root.runtime.power
         
-        function onProfileChanged() {
+        function onProfileSwitched() {
             osd.osdType = "power";
             osd.powerProfile = root.runtime.power.profile;
             osd.showOSD();
@@ -138,7 +138,8 @@ PanelWindow {
         }
         
         function cyclePower() {
-            const order = ["power-saver", "balanced", "performance"]
+            const order = root.runtime.power.profiles
+            if (!root.runtime.power.available || order.length === 0) return
             const idx = order.indexOf(root.runtime.power.profile)
             root.runtime.power.setProfile(order[(idx + 1) % order.length])
         }

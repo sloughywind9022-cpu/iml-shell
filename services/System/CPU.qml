@@ -1,6 +1,7 @@
 
 import QtQuick
 import Quickshell.Io
+import "Hardware.js" as HW
 
 QtObject {
     id: service
@@ -8,10 +9,11 @@ QtObject {
     property real usage: 0
     property real frequency: 0
     property var cores: []
-    property int coreCount: 8
+    property int coreCount: 0
     property int threadCount: 0
     property bool available: false
     property real frequencyGHz: frequency / 1000
+    property bool frequencyAvailable: false
     property string model: ""
     property bool modelAvailable: model.length > 0
     
@@ -36,13 +38,13 @@ QtObject {
                     
                     const parts = line.split(",");
                     
-                    if (parts.length < 2)
+                    if (parts.length < 2 || !parts[0].trim() || !parts[1].trim())
                     continue;
                     
                     const core = Number(parts[0]);
                     const socket = Number(parts[1]);
                     
-                    if (!Number.isInteger(core) || !Number.isInteger(socket))
+                    if (!Number.isInteger(core) || !Number.isInteger(socket) || core < 0 || socket < 0)
                     continue;
                     
                     cores.add(socket + ":" + core);
@@ -64,7 +66,7 @@ QtObject {
     }
     
     property Process readModel: Process {
-        command: ["sh", "-c", "grep -m1 'model name' /proc/cpuinfo | cut -d: -f2-"]
+        command: ["sh", "-c", "grep -m1 -E '^(model name|Hardware|Processor)[[:space:]]*:' /proc/cpuinfo | cut -d: -f2-"]
         
         stdout: StdioCollector {
             onStreamFinished: {
@@ -83,8 +85,11 @@ QtObject {
     }
     
     function parseStats(data) {
-        if (typeof data !== "string" || !data.trim())
-        return;
+        if (typeof data !== "string" || !data.trim()) {
+            available = false;
+            previousStats = ({});
+            return;
+        }
         
         const lines = data.trim().split("\n");
         const currentStats = {};
@@ -105,6 +110,7 @@ QtObject {
         }
         
         if (!currentStats.cpu) {
+            service.previousStats = ({});
             service.available = false;
             return;
         }
@@ -146,7 +152,7 @@ QtObject {
         
         cores = nextCores;
         previousStats = currentStats;
-        available = true;
+        available = total !== null;
     }
     
     function calculateUsage(current, previous) {
@@ -190,6 +196,7 @@ QtObject {
                 service.available = false;
                 service.usage = 0;
                 service.frequency = 0;
+                service.frequencyAvailable = false;
                 service.cores = [];
                 service.previousStats = ({});
             }
@@ -197,34 +204,16 @@ QtObject {
     }
     
     readFrequency: Process {
-        command: [
-            "cat",
-            "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_avg_freq"
-        ]
-        
+        command: ["sh", "-c", HW.frequencyProbe]
         stdout: StdioCollector {
             onStreamFinished: {
-                const value = Number(text.trim());
-                
-                if (Number.isFinite(value) && value > 0) {
-                    service.frequency = value / 1000;
-                } else {
-                    service.frequency = 0;
-                }
-            }
-        }
-        
-        onExited: function(exitCode) {
-            if (exitCode !== 0) {
-                console.error(
-                "CPU: Failed to read frequency, exit code:",
-                exitCode
-                );
-                service.frequency = 0;
+                const value = HW.parseFrequency(text);
+                service.frequencyAvailable = value !== null;
+                service.frequency = value ?? 0;
             }
         }
     }
-    
+
     cpuPoll: Timer {
         interval: 1000
         repeat: true

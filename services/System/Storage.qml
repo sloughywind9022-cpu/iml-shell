@@ -36,11 +36,11 @@ QtObject {
                 used: used,
                 available: available,
                 usage: usage,
-                mount: values[6]
+                mount: values.slice(6).join(" ")
             });
         }
         
-        service.partitions = result;
+        service.partitions = result.filter((part, index) => result.findIndex(p => p.mount === part.mount) === index);
         service.available = result.length > 0;
     }
     
@@ -49,8 +49,7 @@ QtObject {
             "df",
             "-B1",
             "--output=source,fstype,size,used,avail,pcent,target",
-            "/",
-            "/mnt"
+            "-l", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs"
         ]
         
         stdout: StdioCollector {

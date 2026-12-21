@@ -19,7 +19,7 @@ Item {
         spacing: 8
         
         Text {
-            text: "Power Mode"
+            text: root.runtime?.power?.available ? "Power Mode" : "Power Mode · N/A"
             color: Theme.foreground
             font.pixelSize: 13
             font.bold: true
@@ -41,6 +41,7 @@ Item {
                     
                     width: (parent.width - 16) / 3
                     height: 48
+                    opacity: mouseArea.enabled ? 1 : 0.45
                     radius: 12
                     
                     color: root.runtime?.power.profile === modelData.value
@@ -91,6 +92,7 @@ Item {
                         id: mouseArea
                         
                         anchors.fill: parent
+                        enabled: root.runtime?.power?.available && root.runtime.power.profiles.includes(modelData.value)
                         cursorShape: Qt.PointingHandCursor
                         
                         onClicked: {

@@ -9,7 +9,7 @@ QtObject {
         UPower.displayDevice
 
     readonly property bool available:
-        device !== null && device.ready && device.isLaptopBattery
+        !!device && device.ready && device.isLaptopBattery
 
     // Battery information
     readonly property real percentage:
