@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 set -u
 
-SHELL_DIR="${IML_SHELL_DIR:-}"
-if [[ -z "$SHELL_DIR" ]]; then
-    if [[ -f "$PWD/shell.qml" ]]; then
-        SHELL_DIR="$PWD"
-    elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/shell.qml" ]]; then
-        SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell"
-    else
-        SHELL_DIR="/usr/share/iml-shell"
-    fi
+IML_SCRIPT_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+source "$IML_SCRIPT_DIR/iml-paths.sh" || exit 1
+
+if [[ "${1:-}" == "--list-instances" ]]; then
+    SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
+    exec python3 "$IML_SCRIPT_DIR/iml-instances.py" list "$SHELL_DIR"
 fi
+
+if [[ "${1:-}" == "--print-shell-dir" ]]; then
+    iml_resolve_shell_dir "$IML_SCRIPT_DIR"
+    exit $?
+fi
+
+SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
 
 
 RED=$'\033[0;31m'
@@ -39,16 +43,24 @@ for bin in qs Hyprland hyprctl iml-hyprpaper hyprpaper-ipc nvidia-smi brightness
 done
 
 printf "\n${CYAN}[2/5] Runtime Processes & Sockets${NC}\n"
-if pgrep -af "qs.*shell\.qml" >/dev/null 2>&1; then
-    ok "QuickShell active: $(pgrep -af "qs.*shell\.qml" | head -n1)"
+if PIDS="$(python3 "$IML_SCRIPT_DIR/iml-instances.py" list "$SHELL_DIR")"; then
+    if [[ -n "$PIDS" ]]; then
+        ok "ImL instance PID(s): $(echo "$PIDS" | xargs)"
+    else
+        warn "No matching ImL instance in this session"
+    fi
 else
-    warn "QuickShell is not currently running"
+    warn "Could not identify ImL instances"
 fi
 
-if pgrep -af "iml-hyprpaper" >/dev/null 2>&1; then
-    ok "iml-hyprpaper daemon active (PID: $(pgrep -f "iml-hyprpaper" | tr '\n' ' '))"
+if WP_PIDS="$(python3 "$IML_SCRIPT_DIR/iml-instances.py" list-wallpaper "$SHELL_DIR")"; then
+    if [[ -n "$WP_PIDS" ]]; then
+        ok "ImL wallpaper PID(s): $(echo "$WP_PIDS" | xargs)"
+    else
+        warn "No matching ImL wallpaper daemon in this session"
+    fi
 else
-    warn "iml-hyprpaper daemon not running"
+    warn "Could not identify ImL wallpaper daemon"
 fi
 
 RUNTIME_HYPR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}"

@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SHELL_DIR="${IML_SHELL_DIR:-}"
-if [[ -z "$SHELL_DIR" ]]; then
-    if [[ -f "$PWD/shell.qml" ]]; then
-        SHELL_DIR="$PWD"
-    elif [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell/shell.qml" ]]; then
-        SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/iml-shell"
-    else
-        SHELL_DIR="/usr/share/iml-shell"
-    fi
+IML_SCRIPT_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+source "$IML_SCRIPT_DIR/iml-paths.sh" || exit 1
+
+if [[ "${1:-}" == "--list-instances" ]]; then
+    SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
+    exec python3 "$IML_SCRIPT_DIR/iml-instances.py" list "$SHELL_DIR"
+fi
+
+if [[ "${1:-}" == "--print-shell-dir" ]]; then
+    iml_resolve_shell_dir "$IML_SCRIPT_DIR"
+    exit $?
 fi
 
 
 call_ipc() {
+    SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
     exec qs -p "$SHELL_DIR/shell.qml" ipc call "$@"
 }
 
@@ -41,13 +44,13 @@ case "${1:-help}" in
         ;;
     reload)
         shift
-        exec "$(dirname "$0")/iml-reload" "$@"
+        exec "$IML_SCRIPT_DIR/iml-reload" "$@"
         ;;
     diag|doctor)
-        exec "$(dirname "$0")/iml-diagnostics"
+        exec "$IML_SCRIPT_DIR/iml-diagnostics"
         ;;
     safe|safemode)
-        exec "$(dirname "$0")/iml-safemode"
+        exec "$IML_SCRIPT_DIR/iml-safemode"
         ;;
     *)
         cat << 'EOF'
