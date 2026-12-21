@@ -7,10 +7,12 @@ Item {
     
     property var runtime
     property var panelWindow
+    property string monitorName: ""
     property bool centerHovered: false
     property var controlPopup: null
     property bool controlPinned: false
     signal notificationToggleRequested()
+    signal dashboardToggleRequested()
 
     function handleControlHover(hovered) {
         if (hovered) closeTimer.stop()
@@ -36,6 +38,8 @@ Item {
         
         LeftSection {
             id: leftSection
+            onDashboardToggleRequested: root.dashboardToggleRequested()
+            monitorName: root.monitorName
             anchors.centerIn: parent
             runtime: root.runtime
         }

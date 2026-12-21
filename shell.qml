@@ -16,6 +16,15 @@ PanelWindow {
     id: root
     
     property Shell runtime
+    readonly property var targetScreen: runtime?.monitor?.selectedScreen ?? null
+    readonly property bool hasScreen: targetScreen !== null
+    screen: targetScreen
+    visible: hasScreen
+    onTargetScreenChanged: {
+        if (controlCenter) controlCenter.opened = false
+        controlPinned = false
+        if (osd) osd.visible = false
+    }
     property bool controlPinned: false
     property bool mediaPinned: false
     property bool suppressMediaHover: false
@@ -38,27 +47,39 @@ PanelWindow {
         anchors.fill: parent
         runtime: root.runtime
         panelWindow: root
+        monitorName: root.runtime?.monitor?.selectedMonitorName ?? ""
         controlPopup: controlCenter
         controlPinned: root.controlPinned
         onNotificationToggleRequested: notificationCenter.historyOpened = !notificationCenter.historyOpened
+        onDashboardToggleRequested: {
+            if (!root.hasScreen) return
+            if (dashboard.opened) dashboard.closeDashboard()
+            else dashboard.openDashboard()
+        }
     }
 
     MediaCenter {
         id: mediaCenter
         
         mediaService: root.runtime.media
+        screen: root.targetScreen
         
-        opened: root.mediaPinned || (root.mediaHoverActive && !root.suppressMediaHover)
+        opened: root.hasScreen && (root.mediaPinned || (root.mediaHoverActive && !root.suppressMediaHover))
     }
     
     WallpaperSelector {
         id: wallpaperSelector
         wallpaperService: root.runtime.wallpaper
+        screen: root.targetScreen
+        outputAvailable: root.hasScreen
+        targetMonitor: root.runtime?.monitor?.selectedMonitorName ?? ""
     }
     
     Dashboard {
         id: dashboard
         runtime: root.runtime
+        screen: root.targetScreen
+        outputAvailable: root.hasScreen
     }
     
     ControlCenter {
@@ -72,6 +93,8 @@ PanelWindow {
     NotificationCenter {
         id: notificationCenter
         runtime: root.runtime
+        screen: root.targetScreen
+        outputAvailable: root.hasScreen
     }
     
     OSD {
@@ -89,7 +112,7 @@ PanelWindow {
             osd.osdType = "volume";
             osd.value = root.runtime.audio.volume;
             osd.muted = root.runtime.audio.muted;
-            osd.showOSD();
+            if (root.hasScreen) osd.showOSD();
         }
         
         target: root.runtime.audio
@@ -100,7 +123,7 @@ PanelWindow {
             osd.osdType = "brightness";
             osd.value = root.runtime.brightness.percent / 100;
             osd.muted = false;
-            osd.showOSD();
+            if (root.hasScreen) osd.showOSD();
         }
         
         target: root.runtime.brightness
@@ -112,7 +135,7 @@ PanelWindow {
         function onProfileSwitched() {
             osd.osdType = "power";
             osd.powerProfile = root.runtime.power.profile;
-            osd.showOSD();
+            if (root.hasScreen) osd.showOSD();
         }
     }
     
@@ -126,7 +149,7 @@ PanelWindow {
     
     IpcHandler {
         target: "controlcenter"
-        function open() { root.controlPinned = true; controlCenter.opened = true }
+        function open() { if (root.hasScreen) { root.controlPinned = true; controlCenter.opened = true } }
         function close() { root.controlPinned = false; controlCenter.opened = false }
         function toggle() {
             if (controlCenter.opened) close()
@@ -171,6 +194,12 @@ PanelWindow {
                 networkSpeed: r.network.speedAvailable, media: r.media.available, power: r.power.available,
                 uptime: r.uptime.available, notificationOwner: r.notifications.ownerState
             })
+        }
+        function resync(): string {
+            return root.runtime.hyprland.resync() ? "accepted" : "unavailable"
+        }
+        function syncStatus(): string {
+            return root.runtime.hyprland.syncStatus()
         }
         function volumeUp(): string {
             if (!root.runtime.audio.available) return "unavailable"

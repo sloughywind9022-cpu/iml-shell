@@ -1,9 +1,14 @@
 
 import QtQuick
+import "../Hyprland/OutputProjection.js" as Output
 
 QtObject {
     id: service
     
+    property var outputService: null
+    readonly property var connectedOutputs: outputService?.names ?? []
+    property var attemptedOutputs: []
+
     // Dependencies
     property var config: null
     property var library: null
@@ -54,26 +59,31 @@ QtObject {
         }
     }
     
-    // Continue queue after each successful apply
+    onConnectedOutputsChanged: {
+        attemptedOutputs = Output.retainConnected(attemptedOutputs, connectedOutputs)
+        Qt.callLater(() => service.tryRestore())
+    }
+
+    // Continue queue after each completed apply
     property Connections applyConnections: Connections {
         target: service.apply
         
         function onApplied(path, monitor) {
+            if (service.connectedOutputs.includes(monitor) && !service.attemptedOutputs.includes(monitor))
+                service.attemptedOutputs = [...service.attemptedOutputs, monitor]
             if (service.restoring)
-            service.restoreNext()
+                Qt.callLater(() => service.restoreNext())
+            else
+                Qt.callLater(() => service.tryRestore())
         }
-        
+
         function onApplyFailed(message) {
-            if (!service.restoring)
-            return
-            
-            console.error(
-            "[WallpaperManager] Restore failed:",
-            message
-            )
-            
-            service.restoreQueue = []
-            service.restoring = false
+            if (service.restoring) {
+                console.warn("[WallpaperManager] Restore item failed:", message)
+                Qt.callLater(() => service.restoreNext())
+            } else {
+                Qt.callLater(() => service.tryRestore())
+            }
         }
     }
     
@@ -116,112 +126,37 @@ QtObject {
         return true
     }
     
-    // Restore saved wallpapers after initialization
+    // Restore saved assignments only for connected outputs; keep absent outputs on disk.
     function tryRestore() {
-        console.info(
-        "[WallpaperManager] Restore check:",
-        "ready =", ready,
-        "stateLoaded =", state ? state.loaded : "null",
-        "libraryScanning =", library ? library.scanning : "null",
-        "restoreStarted =", restoreStarted
-        )
-        
-        if (!ready || restoreStarted)
-        return
-        
-        if (!state.loaded || library.scanning)
-        return
-        
+        if (!ready || restoring || apply.applying || !state.loaded || library.scanning
+            || !config.persistenceEnabled || connectedOutputs.length === 0)
+            return
+
+        const queue = Output.restoreCandidates(state.monitorWallpapers, connectedOutputs,
+            attemptedOutputs, path => library.contains(path))
         restoreStarted = true
-        
-        if (!config.persistenceEnabled) {
-            console.info(
-            "[WallpaperManager] Persistence disabled; skipping restore"
-            )
-            return
-        }
-        
-        const assignments = state.monitorWallpapers || ({})
-        const monitors = Object.keys(assignments)
-        const queue = []
-        
-        for (const monitorName of monitors) {
-            const path = assignments[monitorName]
-            
-            if (typeof path !== "string" || !path)
-            continue
-            
-            if (!library.contains(path)) {
-                console.warn(
-                "[WallpaperManager] Skipping missing wallpaper:",
-                path,
-                "Monitor:",
-                monitorName
-                )
-                continue
-            }
-            
-            queue.push({
-                path: path,
-                monitor: monitorName
-            })
-        }
-        
-        if (queue.length === 0) {
-            console.info(
-            "[WallpaperManager] No wallpapers to restore"
-            )
-            return
-        }
-        
+        if (queue.length === 0) return
+
+        // Attempt once per connection; unplug removes the name from this transient list.
+        attemptedOutputs = [...attemptedOutputs, ...queue.map(item => item.monitor)]
         restoreQueue = queue
         restoring = true
-        
-        console.info(
-        "[WallpaperManager] Restoring",
-        queue.length,
-        "monitor assignments"
-        )
-        
         restoreNext()
     }
-    
-    // Apply the next saved monitor assignment
+
     function restoreNext() {
-        if (!restoring || !apply)
-        return
-        
-        if (restoreQueue.length === 0) {
-            restoring = false
-            
-            console.info(
-            "[WallpaperManager] Restore completed"
-            )
-            return
+        if (!restoring || !apply || apply.applying) return
+        while (restoreQueue.length > 0) {
+            const next = restoreQueue[0]
+            restoreQueue = restoreQueue.slice(1)
+            if (!connectedOutputs.includes(next.monitor)) continue
+            if (apply.request(next.path, next.monitor, true)) return
+            console.warn("[WallpaperManager] Could not queue restore:", next.monitor, apply.error)
         }
-        
-        const next = restoreQueue[0]
-        
-        restoreQueue = restoreQueue.slice(1)
-        
-        const accepted = apply.request(
-        next.path,
-        next.monitor,
-        true
-        )
-        
-        if (!accepted) {
-            console.warn(
-            "[WallpaperManager] Could not queue restore:",
-            next.path,
-            next.monitor,
-            apply.error
-            )
-            
-            restoreNext()
-        }
+        restoring = false
+        Qt.callLater(() => service.tryRestore())
     }
-    
+
     // Apply one wallpaper to a monitor
     function setWallpaper(path, monitorName) {
         if (!ready) {
@@ -229,7 +164,11 @@ QtObject {
             return false
         }
         
-        return apply.request(path, monitorName || "")
+        if (!outputService?.hasOutput(monitorName)) {
+            error = "Monitor is not connected: " + monitorName
+            return false
+        }
+        return apply.request(path, monitorName)
     }
     
     // Apply a random wallpaper

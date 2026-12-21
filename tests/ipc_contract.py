@@ -19,7 +19,7 @@ for alias, target in {
     for action in ("open", "close", "toggle"):
         routes[(alias, action)] = (target, action)
 for action in ("volumeUp", "volumeDown", "volumeMute", "brightnessUp", "brightnessDown",
-               "cyclePower", "mediaToggle", "mediaNext", "mediaPrevious", "mediaStop", "clearNotifs", "capabilities"):
+               "cyclePower", "mediaToggle", "mediaNext", "mediaPrevious", "mediaStop", "clearNotifs", "capabilities", "resync", "syncStatus"):
     routes[("shell", action)] = ("shell", action)
 for action, method in {"play-pause": "mediaToggle", "next": "mediaNext",
                        "previous": "mediaPrevious", "stop": "mediaStop"}.items():

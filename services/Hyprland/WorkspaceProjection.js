@@ -18,7 +18,17 @@ function compare(a, b) {
     if (a.name !== b.name) return a.name < b.name ? -1 : 1
     return a.id - b.id
 }
-function project(workspaces, focused, focusedMonitor) {
+// Only named special workspaces with an unambiguous ASCII selector are actionable.
+function specialDispatch(name, usingLua) {
+    if (typeof name !== "string" || !/^special:[A-Za-z0-9_.-]+$/.test(name)) return null
+    const selector = name.slice(8)
+    return usingLua ? 'hl.dsp.workspace.toggle_special("' + selector + '")'
+        : "togglespecialworkspace " + selector
+}
+function outputAvailable(connected, name) {
+    return !!name && (connected === null || connected.includes(name))
+}
+function project(workspaces, focused, focusedMonitor, enableSpecial = false, connected = null) {
     const focusId = validId(focused?.id) ? focused.id : null
     const monitorName = focusedMonitor?.name ?? ""
     const records = []
@@ -41,7 +51,8 @@ function project(workspaces, focused, focusedMonitor) {
             urgent: !!w.urgent,
             windowCount: count,
             occupied: count === null ? null : count > 0,
-            canActivate: type !== "special" && monitorName !== "" && monitor !== ""
+            canActivate: outputAvailable(connected, monitorName) && outputAvailable(connected, monitor) &&
+                (type !== "special" || (enableSpecial && monitor === monitorName && specialDispatch(name, false) !== null))
         })
     }
     return records.sort(compare)
@@ -55,11 +66,19 @@ function nextId(records, monitorName, activeId, delta) {
     if (current < 0) return null
     return local[(current + delta + local.length) % local.length].id
 }
-function activateExisting(workspaces, id, focusedMonitor) {
-    if (!validId(id) || !focusedMonitor?.name) return false
+function activateExisting(workspaces, id, focusedMonitor, dispatch = null, usingLua = false, connected = null) {
+    if (!validId(id) || !outputAvailable(connected, focusedMonitor?.name)) return false
     const w = (workspaces ?? []).find(item => item && item.id === id)
-    if (!w || !w.monitor?.name || kind(w.id, w.name || String(w.id)) === "special"
-        || typeof w.activate !== "function") return false
+    if (!w || !outputAvailable(connected, w.monitor?.name)) return false
+    const name = w.name || String(w.id)
+    if (kind(w.id, name) === "special") {
+        const request = specialDispatch(name, usingLua)
+        if (!request || w.monitor.name !== focusedMonitor.name || typeof dispatch !== "function")
+            return false
+        dispatch(request)
+        return true
+    }
+    if (typeof w.activate !== "function") return false
     w.activate()
     return true // Request submitted, not compositor-confirmed.
 }

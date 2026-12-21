@@ -19,7 +19,11 @@ QtObject {
     library ? library.count : 0
     
     
-    function randomWallpaper(monitorName = "eDP-1") {
+    function randomWallpaper(monitorName = "") {
+        if (!monitorName) {
+            error = "No connected output selected";
+            return false;
+        }
         if (busy) {
             error = "Random selection is already running";
             return false;
@@ -36,8 +40,7 @@ QtObject {
         }
         
         let candidates = library.wallpapers.slice();
-        const current = state.monitorWallpapers[monitorName]
-        || state.currentWallpaper;
+        const current = state.monitorWallpapers[monitorName] || "";
         
         if (candidates.length > 1 && current) {
             candidates = candidates.filter(

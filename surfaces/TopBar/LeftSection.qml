@@ -7,9 +7,52 @@ RowLayout {
     id: root
     
     property var runtime: null
+    property string monitorName: ""
+    signal dashboardToggleRequested()
     
     spacing: 6
-    
+
+    // Provisional ImL brand mark and launcher shortcut.
+    Rectangle {
+        Layout.preferredWidth: 32
+        Layout.preferredHeight: 32
+        radius: 8
+        color: logoMouse.pressed ? Theme.surfaceActive : logoMouse.containsMouse ? Theme.surfaceHover : "transparent"
+        Accessible.role: Accessible.Button
+        Accessible.name: "Toggle Dashboard"
+        Accessible.onPressAction: root.dashboardToggleRequested()
+
+        Image {
+            id: logoMark
+            anchors.centerIn: parent
+            width: 28
+            height: 28
+            source: "../../assets/images/iml-logo.png"
+            fillMode: Image.PreserveAspectCrop
+            clip: true
+            sourceSize.height: 96
+            smooth: true
+            mipmap: true
+        }
+
+        Text {
+            anchors.centerIn: parent
+            visible: logoMark.status === Image.Error || logoMark.status === Image.Null
+            text: "ImL"
+            color: Theme.coral
+            font.pixelSize: 12
+            font.bold: true
+        }
+
+        MouseArea {
+            id: logoMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.dashboardToggleRequested()
+        }
+    }
+
     Repeater {
         model: root.runtime?.workspace?.orderedIds ?? []
         
@@ -73,6 +116,7 @@ RowLayout {
     }
     WindowTitle {
         runtime: root.runtime
+        monitorName: root.monitorName
         
         Layout.preferredWidth: Math.min(implicitWidth, 300)
         Layout.minimumWidth: 60

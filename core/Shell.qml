@@ -27,9 +27,9 @@ QtObject {
 	property ModuleManager moduleManager: ModuleManager {}
 	property SessionManager sessionManager: SessionManager {}
 	property Hyprland hyprland: Hyprland {}
-	property Workspace workspace: Workspace {}
-	property Window window: Window {}
-	property Monitor monitor: Monitor {}
+	property Workspace workspace: Workspace { syncService: shell.hyprland; outputService: shell.monitor }
+	property Window window: Window { syncService: shell.hyprland }
+	property Monitor monitor: Monitor { syncService: shell.hyprland }
 	property Network network: Network {}
 	property Audio audio: Audio {}
 	property Battery battery: Battery {}
@@ -46,7 +46,7 @@ QtObject {
 	property Notifications notifications: Notifications {}
 	property Uptime uptime: Uptime {}
 	property Inhibit inhibit: Inhibit {}
-	property WallpaperService wallpaper: WallpaperService {}
+	property WallpaperService wallpaper: WallpaperService { outputService: shell.monitor }
 	property Bridge bridge: Bridge {}
 	
 	

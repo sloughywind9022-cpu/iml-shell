@@ -5,6 +5,8 @@ import Quickshell.Io
 QtObject {
     id: service
     
+    property var outputService: null
+
     // Dependencies
     property var config: null
     property var library: null
@@ -155,8 +157,8 @@ QtObject {
             return false
         }
         
-        if (!monitorName) {
-            error = "Monitor name is required"
+        if (!outputService?.hasOutput(monitorName)) {
+            error = "Monitor is not connected: " + monitorName
             return false
         }
         
@@ -189,9 +191,13 @@ QtObject {
         if (!applying)
         return
         
+        if (!outputService?.hasOutput(pendingMonitor)) {
+            fail("Monitor disconnected: " + pendingMonitor)
+            return
+        }
         if (backend.running || backend.starting)
         return
-        
+
         if (!backend.start()) {
             fail(
             backend.error || "Failed to start hyprpaper"
@@ -203,6 +209,10 @@ QtObject {
         if (!applying || helperProcess.running)
         return
         
+        if (!outputService?.hasOutput(pendingMonitor)) {
+            fail("Monitor disconnected: " + pendingMonitor)
+            return
+        }
         retryTimer.stop()
         helperProcess.running = true
     }
@@ -211,6 +221,10 @@ QtObject {
         if (!applying)
         return
         
+        if (!outputService?.hasOutput(pendingMonitor)) {
+            fail("Monitor disconnected: " + pendingMonitor)
+            return
+        }
         const completedPath = pendingPath
         const completedMonitor = pendingMonitor
         const wasRestore = pendingRestore

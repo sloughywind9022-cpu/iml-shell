@@ -11,6 +11,7 @@ PanelWindow {
     id: root
     
     property var runtime: null
+    property bool outputAvailable: true
     property bool historyOpened: false
     
     readonly property var notifService: runtime?.notifications ?? null
@@ -19,7 +20,6 @@ PanelWindow {
     readonly property var historyList: notifService?.filteredHistory ?? []
     readonly property var appFilters: notifService?.availableApps ?? ["All"]
     
-    screen: Quickshell.screens[0]
     anchors {
         top: true
         right: true
@@ -33,7 +33,7 @@ PanelWindow {
     
     implicitWidth: 380
     color: "transparent"
-    visible: root.historyOpened || (!root.dnd && root.activeToasts.length > 0)
+    visible: root.outputAvailable && (root.historyOpened || (!root.dnd && root.activeToasts.length > 0))
     
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "iml-notifications"

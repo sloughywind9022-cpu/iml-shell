@@ -72,4 +72,12 @@ named.monitor=monB
 p=project(inputs,first,monA)
 eq(p.find(r=>r.id===-1337).monitorName,"DP-2")
 eq(p.find(r=>r.id===-1337).onFocusedMonitor,false)
+let requests=[]
+eq(project(inputs,first,monA,true).find(r=>r.id===-99).canActivate,true)
+eq(activateExisting(inputs,-99,monA,request=>requests.push(request),true),true)
+eq(activateExisting(inputs,-99,monA,request=>requests.push(request),false),true)
+eq(activateExisting(inputs,-99,monB,request=>requests.push(request),true),false)
+eq(activateExisting(inputs,-98,monB,request=>requests.push(request),true),false)
+eq(context.specialDispatch('special:foo");bad()',true),null)
+eq(requests,['hl.dsp.workspace.toggle_special("music")','togglespecialworkspace music'])
 console.log("PASS: "+total+" workspace projection assertions (fixture only)")

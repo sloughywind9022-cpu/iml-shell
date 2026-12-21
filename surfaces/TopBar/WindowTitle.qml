@@ -6,8 +6,9 @@ Text {
     id: root
     
     property var runtime: null
+    property string monitorName: ""
     
-    text: runtime?.window?.title || "Desktop"
+    text: runtime?.window?.titleFor(monitorName) || "Desktop"
     
     color: Theme.info
     font.pixelSize: 12

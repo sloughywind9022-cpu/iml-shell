@@ -11,10 +11,11 @@ PanelWindow {
     id: root
     
     property var runtime
+    property bool outputAvailable: true
     property bool opened: false
     property bool fadingOut: false
     
-    visible: opened || fadingOut
+    visible: outputAvailable && (opened || fadingOut)
     color: "transparent"
     
     anchors {

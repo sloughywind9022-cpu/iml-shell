@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Io
 import "../../config"
@@ -13,18 +12,17 @@ PanelWindow {
     id: root
     
     property var wallpaperService: null
+    property bool outputAvailable: true
     property bool opened: false
     property string statusText: ""
     
-    readonly property string targetMonitor:
-    Hyprland.focusedMonitor?.name ?? "eDP-1"
+    property string targetMonitor: ""
     
     readonly property string currentWallpaper:
     wallpaperService?.state?.monitorWallpapers?.[targetMonitor]
-    || wallpaperService?.state?.currentWallpaper
     || ""
     
-    visible: opened
+    visible: outputAvailable && opened
     color: "transparent"
     implicitHeight: 620
     
@@ -381,7 +379,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 
                 Text {
-                    text: root.targetMonitor
+                    text: root.targetMonitor || "No connected output"
                     color: Theme.subtle
                     font.pixelSize: 11
                 }

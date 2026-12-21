@@ -4,6 +4,8 @@ import Quickshell.Io
 QtObject {
     id: service
     
+    property var outputService: null
+
     // Core components
     property WallpaperConfig config: WallpaperConfig {}
     
@@ -26,6 +28,7 @@ QtObject {
     
     // Operation components
     property WallpaperApply apply: WallpaperApply {
+        outputService: service.outputService
         config: service.config
         library: service.library
         state: service.state
@@ -42,6 +45,7 @@ QtObject {
     }
     
     property WallpaperMonitor monitor: WallpaperMonitor {
+        monitors: (service.outputService?.all?.values ?? []).filter(m => m && service.outputService.hasOutput(m.name))
         state: service.state
         library: service.library
         apply: service.apply
@@ -49,6 +53,7 @@ QtObject {
     
     // Main manager
     property WallpaperManager manager: WallpaperManager {
+        outputService: service.outputService
         config: service.config
         library: service.library
         state: service.state
@@ -70,8 +75,7 @@ QtObject {
         }
         
         function generateConfig(): bool {
-            service.generateBackendConfig();
-            return true;
+            return service.generateBackendConfig();
         }
         
         function refreshLibrary(): bool {
@@ -79,7 +83,7 @@ QtObject {
             return true;
         }
         function randomWallpaper(): bool {
-            return service.random.randomWallpaper("eDP-1");
+            return service.random.randomWallpaper(service.outputService?.selectedMonitorName ?? "");
         }
     }
     
@@ -87,12 +91,17 @@ QtObject {
     property bool initialized: false
     
     function generateBackendConfig() {
-        backendConfig.setAssignments({
-            "eDP-1": config.libraryDirectory
-            + "/1794987180658.png"
-        });
-        
+        // Do not race an in-flight apply/config write or invent an assignment.
+        if (!outputService || !state.loaded || library.scanning || apply.applying || backendConfig.writing)
+            return false;
+        const assignments = {};
+        for (const name of outputService.names) {
+            const path = state.monitorWallpapers[name];
+            if (path && library.contains(path)) assignments[name] = path;
+        }
+        backendConfig.setAssignments(assignments);
         backendConfig.write();
+        return true;
     }
     Component.onCompleted: {
         initialized = manager.initialize();

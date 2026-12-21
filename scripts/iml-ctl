@@ -23,7 +23,7 @@ fi
 
 usage() {
     printf "%s\n" "iml-ctl [--dry-run] dashboard|launcher|wallpaper|control|media|notifications [open|close|toggle]" \
-        "iml-ctl shell volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities" \
+        "iml-ctl shell volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities|resync|syncStatus" \
         "iml-ctl media play-pause|next|previous|stop" \
         "iml-ctl power cycle" \
         "iml-ctl settings get|reload|set KEY INTEGER" \
@@ -111,7 +111,7 @@ case "$command" in
         ;;
     shell)
         case "$action" in
-            volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities)
+            volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities|resync|syncStatus)
                 call_ipc shell "$action" ;;
             *) reject "shell $action" ;;
         esac
