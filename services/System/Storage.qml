@@ -29,6 +29,35 @@ QtObject {
             if (![size, used, available, usage].every(Number.isFinite))
             continue;
             
+            const mount = values.slice(6).join(" ");
+            const filesystem = values[1];
+            const device = values[0];
+
+            const hiddenRoots = [
+                "/boot", "/efi", "/proc", "/sys", "/dev",
+                "/run", "/tmp", "/var", "/usr", "/etc",
+                "/snap", "/nix"
+            ];
+
+            const userMount = [
+                "/run/media", "/var/home", "/var/mnt"
+            ].some(path =>
+                mount === path || mount.startsWith(path + "/"));
+
+            const systemMount = !userMount && hiddenRoots.some(path =>
+                mount === path || mount.startsWith(path + "/"));
+
+            const virtualTypes = [
+                "efivarfs", "tmpfs", "devtmpfs", "squashfs",
+                "ramfs", "proc", "sysfs", "devpts",
+                "cgroup", "cgroup2", "autofs"
+            ];
+
+            if (size <= 0 || systemMount
+                || virtualTypes.includes(filesystem)
+                || (mount !== "/" && device.startsWith("/dev/loop")))
+                continue;
+
             result.push({
                 device: values[0],
                 filesystem: values[1],
@@ -36,7 +65,7 @@ QtObject {
                 used: used,
                 available: available,
                 usage: usage,
-                mount: values.slice(6).join(" ")
+                mount: mount
             });
         }
         
