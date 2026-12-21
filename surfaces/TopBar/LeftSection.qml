@@ -11,25 +11,34 @@ RowLayout {
     spacing: 6
     
     Repeater {
-        model: root.runtime?.workspace?.all ?? []
+        model: root.runtime?.workspace?.orderedIds ?? []
         
         delegate: Rectangle {
             required property var modelData
+            readonly property var record: root.runtime?.workspace?.record(modelData) ?? null
+            visible: record !== null
             
             readonly property bool isFocused:
-            modelData.id === (root.runtime?.workspace?.focusedId ?? -1)
+            record?.focused ?? false
             
-            Layout.preferredWidth: isFocused ? 34 : 28
+            Layout.preferredWidth: Math.min(116, Math.max(isFocused ? 34 : 28, workspaceLabel.implicitWidth + 12))
             Layout.preferredHeight: 28
             
             radius: 8
-            color: isFocused ? Theme.coral : Theme.surfaceAlt
+            color: isFocused ? Theme.coral : record?.active ? Theme.accentSurface : Theme.surfaceAlt
+            border.width: !isFocused && (record?.urgent || record?.active) ? 1 : 0
+            border.color: record?.urgent ? Theme.coral : Theme.accent
             
             Text {
-                anchors.centerIn: parent
-                
-                text: modelData.name
-                color: parent.isFocused ? Theme.textOnAccent : Theme.foreground
+                id: workspaceLabel
+                anchors.fill: parent
+                anchors.margins: 6
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                text: record?.label ?? ""
+                color: parent.isFocused ? Theme.textOnAccent
+                    : record?.occupied === false && !record?.active ? Theme.muted : Theme.foreground
                 
                 font.pixelSize: 12
                 font.bold: true
@@ -38,22 +47,14 @@ RowLayout {
             MouseArea {
                 anchors.fill: parent
                 
+                cursorShape: record?.canActivate ? Qt.PointingHandCursor : Qt.ArrowCursor
                 onClicked: {
-                    root.runtime?.workspace?.activate(modelData.id)
+                    if (record?.canActivate)
+                        root.runtime?.workspace?.activate(modelData)
                 }
-                
                 onWheel: wheel => {
-                    if (wheel.angleDelta.y > 0) {
-                        root.runtime?.hyprland?.dispatch(
-                        'hl.dsp.focus({ workspace = "r-1" })'
-                        )
-                    } else if (wheel.angleDelta.y < 0) {
-                        root.runtime?.hyprland?.dispatch(
-                        'hl.dsp.focus({ workspace = "r+1" })'
-                        )
-                    }
-                    
-                    wheel.accepted = true
+                    if (wheel.angleDelta.y === 0) return
+                    wheel.accepted = root.runtime?.workspace?.cycle(wheel.angleDelta.y > 0 ? -1 : 1) ?? false
                 }
             }
             
