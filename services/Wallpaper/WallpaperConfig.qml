@@ -53,9 +53,13 @@ QtObject {
         "avif"
     ]
     
+    // Package-owned tools are separate from user-owned development binaries.
+    readonly property bool packaged: Quickshell.shellDir === "/usr/share/iml-shell"
+
     // Backend
     readonly property string executable:
-    homeDirectory + "/.local/bin/iml-hyprpaper"
+    packaged ? "/usr/lib/iml-shell/iml-hyprpaper"
+    : homeDirectory + "/.local/bin/iml-hyprpaper"
     
     readonly property var backendArguments: [
         "--config",
@@ -64,8 +68,8 @@ QtObject {
     
     // IPC
     readonly property string ipcExecutable:
-    configHome
-    + "/iml-shell/services/Wallpaper/IPC/helper/hyprpaper-ipc"
+    packaged ? "/usr/lib/iml-shell/hyprpaper-ipc"
+    : Quickshell.shellDir + "/services/Wallpaper/IPC/helper/hyprpaper-ipc"
     
     readonly property string defaultFitMode: "cover"
     

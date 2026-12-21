@@ -32,7 +32,6 @@ SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
 
 source "$IML_SCRIPT_DIR/iml-lifecycle.sh" || exit 1
 iml_lock_lifecycle || exit 1
-
 if [[ "${1:-}" == "--check-lifecycle" ]]; then
     echo "ImL lifecycle lock: OK"
     exit 0
@@ -42,12 +41,17 @@ STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/iml-shell"
 mkdir -p "$STATE_DIR"
 SHELL_LOG="$STATE_DIR/shell.log"
 
-# Tùy chọn build lại C++ hyprpaper-ipc nếu vừa chỉnh giao thức hyprwire
-IPC_SRC="$SHELL_DIR/services/Wallpaper/ipc"
-if [[ "$REBUILD_IPC" -eq 1 && -f "$IPC_SRC/CMakeLists.txt" ]]; then
+# Optional developer-only helper rebuild. Packaged sources are read-only.
+IPC_SRC="$SHELL_DIR/services/Wallpaper/IPC"
+if [[ "$REBUILD_IPC" -eq 1 ]]; then
+    if [[ "$SHELL_DIR" == /usr/share/iml-shell || ! -f "$IPC_SRC/CMakeLists.txt" ]]; then
+        echo "ImL: helper rebuild requires a development checkout" >&2
+        exit 1
+    fi
     echo ":: Rebuilding hyprpaper-ipc..."
     cmake -S "$IPC_SRC" -B "$IPC_SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
-    cmake --build "$IPC_SRC/build"
+    cmake --build "$IPC_SRC/build" --target hyprpaper-ipc
+    install -m 755 "$IPC_SRC/build/hyprpaper-ipc" "$IPC_SRC/helper/hyprpaper-ipc"
 fi
 
 echo ":: Stopping existing iml-shell instances..."

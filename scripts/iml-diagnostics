@@ -78,10 +78,22 @@ else
     err "config/qmldir missing (Theme singleton may fail to resolve)"
 fi
 
-if [[ -x "$SHELL_DIR/services/Wallpaper/ipc/build/hyprpaper-ipc" ]] || command -v hyprpaper-ipc >/dev/null 2>&1; then
-    ok "hyprpaper-ipc helper binary available"
+if [[ "$SHELL_DIR" == /usr/share/iml-shell ]]; then
+    HELPER=/usr/lib/iml-shell/hyprpaper-ipc
+    BACKEND=/usr/lib/iml-shell/iml-hyprpaper
 else
-    err "hyprpaper-ipc helper binary missing (run: iml-reload --rebuild-ipc)"
+    HELPER="$SHELL_DIR/services/Wallpaper/IPC/helper/hyprpaper-ipc"
+    BACKEND="$HOME/.local/bin/iml-hyprpaper"
+fi
+if [[ -x "$HELPER" ]]; then
+    ok "Wallpaper helper: $HELPER"
+else
+    err "Wallpaper helper missing: $HELPER (see docs/packaging.md)"
+fi
+if [[ -x "$BACKEND" ]]; then
+    ok "Wallpaper backend: $BACKEND"
+else
+    err "Wallpaper backend missing: $BACKEND (see docs/packaging.md)"
 fi
 
 printf "\n${CYAN}[4/5] Hyprland Monitors & Active Outputs${NC}\n"

@@ -1,0 +1,29 @@
+# M1.5 development template. Generate local snapshot with scripts/iml-package.py.
+pkgname=iml-shell
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ImL Shell development package (local build, not a release)'
+arch=('x86_64')
+url='https://github.com/sloughywind9022-cpu/iml-shell'
+license=('custom')
+depends=('quickshell>=0.3.2' 'hyprland' 'hyprlang>=0.6.0' 'hyprutils>=0.2.4'
+         'hyprtoolkit>=0.4.1' 'hyprwire' 'wayland' 'pixman' 'libdrm'
+         'bash' 'python' 'coreutils' 'util-linux' 'procps-ng' 'grep' 'sed' 'gawk' 'findutils')
+makedepends=('cmake' 'ninja' 'pkgconf' 'hyprwayland-scanner>=0.4.0' 'wayland-protocols')
+optdepends=('networkmanager: network controls' 'pipewire: audio controls'
+            'bluez: Bluetooth controls' 'upower: battery status'
+            'power-profiles-daemon: power profiles' 'playerctl: media/optional bridge'
+            'brightnessctl: brightness controls' 'noto-fonts: text fallback'
+            'ttf-jetbrains-mono-nerd: icon glyphs')
+source=('@SOURCE@')
+sha256sums=('@SHA256@')
+
+build() {
+    cd "$srcdir/iml-shell-source"
+    python3 scripts/iml-package.py build --build-dir "$srcdir/iml-build"
+}
+
+package() {
+    cd "$srcdir/iml-shell-source"
+    python3 scripts/iml-package.py stage --build-dir "$srcdir/iml-build" --dest "$pkgdir"
+}
