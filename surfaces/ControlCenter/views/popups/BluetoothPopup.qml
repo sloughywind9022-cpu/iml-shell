@@ -14,7 +14,7 @@ ColumnLayout {
             spacing: 2
             Text { text: "Bluetooth"; color: Theme.foreground; font.pixelSize: 16; font.bold: true }
             Text {
-                text: root.runtime?.bluetooth.enabled ? "Enabled" : "Disabled"
+                text: !root.runtime?.bluetooth?.available ? "Unavailable" : root.runtime.bluetooth.enabled ? "Enabled" : "Disabled"
                 color: Theme.muted; font.pixelSize: 12
             }
         }
@@ -22,6 +22,7 @@ ColumnLayout {
 
         // Bluetooth Switch
         PopupToggle {
+            enabled: root.runtime?.bluetooth?.available ?? false
             checked: root.runtime?.bluetooth.enabled ?? false
             onToggleRequested: root.runtime?.bluetooth.toggleBluetooth()
         }

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "controls": {
+    "volumeStep": 5,
+    "brightnessStep": 5
+  },
+  "behavior": {
+    "hoverCloseDelayMs": 250
+  }
+}

@@ -58,7 +58,7 @@ Flickable {
             if (cList.length > 30) cList.shift()
             root.cpuHistory = cList
             
-            let mList = [...root.memHistory, root.memUsage]
+            let mList = root.runtime?.memory?.available ? [...root.memHistory, root.memUsage] : []
             if (mList.length > 30) mList.shift()
             root.memHistory = mList
             
@@ -167,7 +167,7 @@ Flickable {
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: `${(root.runtime?.memory?.used ?? 0).toFixed(1)} / ${(root.runtime?.memory?.total ?? 0).toFixed(1)} GB`
+                        text: root.runtime?.memory?.available ? `${root.runtime.memory.used.toFixed(1)} / ${root.runtime.memory.total.toFixed(1)} GB` : "N/A"
                         color: Theme.foregroundMuted
                         font.pixelSize: 11
                     }
@@ -182,13 +182,13 @@ Flickable {
                         Layout.preferredWidth: 82
                         spacing: 2
                         Text {
-                            text: root.memUsage.toFixed(1) + "%"
+                            text: root.runtime?.memory?.available ? root.memUsage.toFixed(1) + "%" : "N/A"
                             color: Theme.blue
                             font.pixelSize: 20
                             font.bold: true
                         }
                         Text {
-                            text: (root.runtime?.memory?.availableMemory ?? 0).toFixed(1) + " GB free"
+                            text: root.runtime?.memory?.available ? root.runtime.memory.availableMemory.toFixed(1) + " GB free" : "No memory data"
                             color: Theme.muted
                             font.pixelSize: 10
                         }
@@ -289,8 +289,14 @@ Flickable {
                     font.bold: true
                 }
                 
+                Text {
+                    visible: !root.runtime?.storage?.available
+                    text: "Storage unavailable"
+                    color: Theme.foregroundMuted
+                    font.pixelSize: 11
+                }
                 Repeater {
-                    model: root.runtime?.storage?.partitions ?? []
+                    model: root.runtime?.storage?.available ? root.runtime.storage.partitions : []
                     
                     delegate: ColumnLayout {
                         id: partitionDelegate

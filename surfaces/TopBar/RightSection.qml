@@ -26,13 +26,13 @@ Item {
             spacing: 5
             
             Text {
-                text: "󰖩"
+                text: network.ethernetConnected ? "󰈀" : "󰖩"
                 color: Theme.coral
                 font.pixelSize: 16
             }
             
             Text {
-                text: network.connected ? network.wifiConnected ? network.networkName : "Ethernet" : "Offline"
+                text: network.connected ? network.ethernetConnected ? "Ethernet" : network.networkName : network.status
                 color: Theme.foreground
                 font.pixelSize: 11
             }
@@ -42,6 +42,7 @@ Item {
         // Audio
         RowLayout {
             spacing: 5
+            visible: audio.available
             
             Text {
                 text: {

@@ -8,7 +8,7 @@ QtObject {
     Bluetooth.defaultAdapter
     
     readonly property bool available:
-    adapter !== null
+    !!adapter
     
     readonly property bool enabled:
     adapter?.enabled ?? false
@@ -17,7 +17,7 @@ QtObject {
     adapter?.devices?.values ?? []
     
     readonly property var connectedDevices:
-    devices.filter(device => device.connected)
+    devices.filter(device => device && device.connected)
     
     readonly property bool connected:
     connectedDevices.length > 0
@@ -43,7 +43,7 @@ QtObject {
     readonly property bool discovering: adapter?.discovering ?? false
     
     function toggleDiscovering() {
-        if (adapter)
+        if (adapter && enabled)
         adapter.discovering = !adapter.discovering
     }
     

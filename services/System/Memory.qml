@@ -29,7 +29,7 @@ QtObject {
             values[match[1]] = Number(match[2]);
         }
         
-        if (!values.MemTotal || values.MemAvailable === undefined) {
+        if (!Number.isFinite(values.MemTotal) || values.MemTotal <= 0 || !Number.isFinite(values.MemAvailable) || values.MemAvailable < 0 || values.MemAvailable > values.MemTotal) {
             service.available = false;
             return;
         }

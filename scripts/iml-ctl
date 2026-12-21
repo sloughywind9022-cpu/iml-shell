@@ -23,9 +23,10 @@ fi
 
 usage() {
     printf "%s\n" "iml-ctl [--dry-run] dashboard|launcher|wallpaper|control|media|notifications [open|close|toggle]" \
-        "iml-ctl shell volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs" \
+        "iml-ctl shell volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities" \
         "iml-ctl media play-pause|next|previous|stop" \
         "iml-ctl power cycle" \
+        "iml-ctl settings get|reload|set KEY INTEGER" \
         "iml-ctl reload|safemode|diag"
 }
 
@@ -36,7 +37,7 @@ reject() {
 
 call_ipc() {
     if (( DRY_RUN )); then
-        printf "%s %s\n" "$1" "$2"
+        printf "%s" "$1"; printf " %s" "${@:2}"; printf "\n"
         return
     fi
     SHELL_DIR="$(iml_resolve_shell_dir "$IML_SCRIPT_DIR")" || exit 1
@@ -53,6 +54,23 @@ panel() {
 command="${1:-help}"
 action="${2:-toggle}"
 case "$command" in
+    settings)
+        case "$action" in
+            get|reload)
+                (( $# == 2 )) || reject "settings $action"
+                call_ipc settings "$action" ;;
+            set)
+                (( $# == 4 )) || reject "settings set KEY INTEGER"
+                case "$3" in
+                    controls.volumeStep|controls.brightnessStep|behavior.hoverCloseDelayMs) ;;
+                    *) reject "unknown setting $3" ;;
+                esac
+                [[ "$4" =~ ^[0-9]+$ ]] || reject "expected integer"
+                call_ipc settings set "$3" "$4" ;;
+            *) reject "settings $action" ;;
+        esac
+        exit $?
+        ;;
     reload)
         (( DRY_RUN == 0 )) || reject "dry-run reload"
         shift
@@ -93,7 +111,7 @@ case "$command" in
         ;;
     shell)
         case "$action" in
-            volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs)
+            volumeUp|volumeDown|volumeMute|brightnessUp|brightnessDown|cyclePower|mediaToggle|mediaNext|mediaPrevious|mediaStop|clearNotifs|capabilities)
                 call_ipc shell "$action" ;;
             *) reject "shell $action" ;;
         esac

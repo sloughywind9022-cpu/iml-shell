@@ -148,16 +148,38 @@ PanelWindow {
     }
 
     IpcHandler {
+        target: "settings"
+        function get(): string { return root.runtime.settings.snapshot() }
+        function reload(): string { return root.runtime.settings.reloadSettings() }
+        function set(key: string, value: string): string {
+            return root.runtime.settings.setValue(key, value)
+        }
+    }
+
+    IpcHandler {
         target: "shell"
 
+        // Point-in-time, read-only capability snapshot. No probing on demand.
+        function capabilities(): string {
+            const r = root.runtime
+            return JSON.stringify({
+                cpu: r.cpu.available, memory: r.memory.available, storage: r.storage.available,
+                gpu: r.gpu.available, gpuUsage: r.gpu.usageAvailable, temperature: r.temperature.available,
+                battery: r.battery.available, brightness: r.brightness.available, brightnessControl: r.brightness.canSet,
+                audio: r.audio.available, bluetooth: r.bluetooth.available,
+                network: r.network.available, wifi: r.network.wifiAvailable, wifiCanToggle: r.network.wifiCanToggle,
+                networkSpeed: r.network.speedAvailable, media: r.media.available, power: r.power.available,
+                uptime: r.uptime.available, notificationOwner: r.notifications.ownerState
+            })
+        }
         function volumeUp(): string {
             if (!root.runtime.audio.available) return "unavailable"
-            root.runtime.audio.setVolume(root.runtime.audio.volume + 0.05)
+            root.runtime.audio.setVolume(root.runtime.audio.volume + root.runtime.settings.volumeStep / 100)
             return "accepted"
         }
         function volumeDown(): string {
             if (!root.runtime.audio.available) return "unavailable"
-            root.runtime.audio.setVolume(root.runtime.audio.volume - 0.05)
+            root.runtime.audio.setVolume(root.runtime.audio.volume - root.runtime.settings.volumeStep / 100)
             return "accepted"
         }
         function volumeMute(): string {
@@ -167,12 +189,12 @@ PanelWindow {
         }
         function brightnessUp(): string {
             if (!root.runtime.brightness.canSet) return "unavailable"
-            root.runtime.brightness.setBrightness(root.runtime.brightness.percent + 5)
+            root.runtime.brightness.setBrightness(root.runtime.brightness.percent + root.runtime.settings.brightnessStep)
             return "accepted"
         }
         function brightnessDown(): string {
             if (!root.runtime.brightness.canSet) return "unavailable"
-            root.runtime.brightness.setBrightness(root.runtime.brightness.percent - 5)
+            root.runtime.brightness.setBrightness(root.runtime.brightness.percent - root.runtime.settings.brightnessStep)
             return "accepted"
         }
         function cyclePower(): string {

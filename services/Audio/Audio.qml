@@ -11,11 +11,11 @@ QtObject {
     // Bind the default output device
     property PwObjectTracker tracker:
     PwObjectTracker {
-        objects: [service.sink]
+        objects: service.sink ? [service.sink] : []
     }
     
     readonly property bool available:
-    Pipewire.ready && sink !== null
+    Pipewire.ready && !!sink && !!sink.audio
     
     readonly property real volume:
     available ? (sink.audio?.volume ?? 0) : 0
@@ -43,26 +43,26 @@ QtObject {
         sink.audio.muted = !sink.audio.muted;
     }
     function setVolume(value) {
-        if (available && sink.audio)
+        if (available && sink.audio && Number.isFinite(value))
         sink.audio.volume = Math.max(0, Math.min(1, value));
     }
     // mini popup
     readonly property var nodes: Pipewire.nodes?.values ?? []
-    readonly property var sinks: nodes.filter(n => n.isSink && !n.isStream)
-    readonly property var sources: nodes.filter(n => !n.isSink && n.audio !== null && !n.isStream)
+    readonly property var sinks: nodes.filter(n => n && n.isSink && !!n.audio && !n.isStream)
+    readonly property var sources: nodes.filter(n => n && !n.isSink && !!n.audio && !n.isStream)
     readonly property var source: Pipewire.defaultAudioSource
     
     property PwObjectTracker sourceTracker: PwObjectTracker {
-        objects: [service.source, ...service.sinks, ...service.sources]
+        objects: [service.source, ...service.sinks, ...service.sources].filter(n => !!n)
     }
     
     function setDefaultSink(node) {
-        if (node)
+        if (Pipewire.ready && node && sinks.includes(node))
         Pipewire.preferredDefaultAudioSink = node
     }
     
     function setDefaultSource(node) {
-        if (node)
+        if (Pipewire.ready && node && sources.includes(node))
         Pipewire.preferredDefaultAudioSource = node
     }
     

@@ -13,7 +13,7 @@ Rectangle {
     height: 76
     radius: 15
     
-    color: root.runtime?.network.wifiEnabled
+    color: root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
     ? Theme.accentSurface
     : Theme.surfaceAlt
     
@@ -49,6 +49,10 @@ Rectangle {
             
             const network = root.runtime.network
             
+            if (!network.wifiAvailable)
+            return network.ethernetConnected ? "Ethernet" : "Wi-Fi unavailable"
+            if (!network.wifiCanToggle)
+            return "Wi-Fi blocked"
             if (!network.wifiEnabled)
             return "Wi-Fi Off"
             
@@ -97,7 +101,7 @@ Rectangle {
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
                 root.rightClicked()
-            } else if (root.runtime) {
+            } else if (root.runtime?.network?.wifiCanToggle) {
                 root.runtime.network.toggleWifi()
             }
         }

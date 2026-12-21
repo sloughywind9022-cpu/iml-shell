@@ -22,6 +22,10 @@ RowLayout {
         repeat: true
         running: root.visible
         onTriggered: {
+            if (!root.network?.speedAvailable) {
+                root.speedHistory = []
+                return
+            }
             const total = root.dlSpeed + root.ulSpeed
             const next = [...root.speedHistory, total]
             if (next.length > 8)
@@ -41,11 +45,8 @@ RowLayout {
     
     // Tên mạng (SSID / Wired)
     Text {
-        text: root.network?.networkName || (
-        root.network?.ethernetConnected
-        ? "Wired connection"
-        : "No active connection"
-        )
+        text: root.network?.ethernetConnected ? "Wired connection"
+            : root.network?.networkName || "No active connection"
         color: "#e6e9ef"
         font.pixelSize: 12
         font.bold: true
@@ -55,7 +56,7 @@ RowLayout {
     
     // Trạng thái / % sóng Wi-Fi
     Text {
-        text: root.network?.wifiConnected
+        text: root.network?.wifiConnected && !root.network.ethernetConnected
         ? `Wi-Fi · ${root.network.signalPercent}%`
         : (root.network?.status ?? "Disconnected")
         color: "#9aa4b2"
@@ -77,14 +78,14 @@ RowLayout {
     
     // Tốc độ Download / Upload giữ nguyên kiểu số thực .toFixed(2) MB/s từ service gốc
     Text {
-        text: `↓ ${root.dlSpeed.toFixed(2)} MB/s`
+        text: root.network?.speedAvailable ? `↓ ${root.dlSpeed.toFixed(2)} MB/s` : "↓ N/A"
         color: "#5de4c7"
         font.pixelSize: 11
         font.bold: true
     }
     
     Text {
-        text: `↑ ${root.ulSpeed.toFixed(2)} MB/s`
+        text: root.network?.speedAvailable ? `↑ ${root.ulSpeed.toFixed(2)} MB/s` : "↑ N/A"
         color: "#ff6b6b"
         font.pixelSize: 11
         font.bold: true

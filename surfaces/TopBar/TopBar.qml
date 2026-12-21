@@ -176,12 +176,12 @@ Item {
     Timer {
         id: closeTimer
         
-        interval: 250
+        interval: root.runtime?.settings?.hoverCloseDelayMs ?? 250
         onTriggered: if (!root.controlPinned && root.controlPopup) root.controlPopup.opened = false
     }
     Timer {
         id: centerCloseTimer
-        interval: 250
+        interval: root.runtime?.settings?.hoverCloseDelayMs ?? 250
         repeat: false
         
         onTriggered: {

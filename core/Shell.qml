@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "."
+import "../config" as ImLConfig
 import "../services/Hyprland"
 import "../services/Network"
 import "../services/Audio"
@@ -18,6 +19,7 @@ import "../services/Bridge"
 QtObject {
 	id: shell
 	
+	property ImLConfig.Settings settings: ImLConfig.Settings {}
 	property Logger logger: Logger {}
 	property ErrorHandler errorHandler: ErrorHandler {}
 	property StateManager stateManager: StateManager {}

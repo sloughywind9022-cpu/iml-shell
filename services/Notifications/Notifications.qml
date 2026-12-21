@@ -1,11 +1,32 @@
 // services/Notifications/Notifications.qml
 
 import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../System/Availability.js" as Cap
 import Quickshell.Services.Notifications
 
 QtObject {
     id: service
     
+    // Read-only ownership check. Never replace or terminate another daemon.
+    property string ownerState: "unknown"
+    readonly property bool available: ownerState === "iml"
+
+    property Process ownerProbe: Process {
+        command: ["sh", "-c", "command -v busctl >/dev/null 2>&1 && busctl --user --timeout=2s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetConnectionUnixProcessID s org.freedesktop.Notifications 2>/dev/null || true"]
+        stdout: StdioCollector {
+            onStreamFinished: service.ownerState = Cap.notificationOwner(text, Quickshell.processId)
+        }
+    }
+    property Timer ownerPoll: Timer {
+        interval: 5000
+        repeat: true
+        running: true
+        onTriggered: if (!service.ownerProbe.running) service.ownerProbe.running = true
+    }
+    Component.onCompleted: ownerProbe.running = true
+
     // ==================== HISTORY ====================
     
     property int maxHistory: 50

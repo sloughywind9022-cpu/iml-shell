@@ -7,6 +7,7 @@ QtObject {
     id: service
     
     property real seconds: 0
+    property bool available: false
     
     readonly property int totalSeconds: Math.floor(seconds)
     readonly property int days: Math.floor(totalSeconds / 86400)
@@ -14,6 +15,7 @@ QtObject {
     readonly property int minutes: Math.floor((totalSeconds % 3600) / 60)
     
     readonly property string formatted: {
+        if (!available) return "N/A"
         if (days > 0)
         return days + "d " + hours + "h " + minutes + "m"
         
@@ -26,12 +28,14 @@ QtObject {
     property Process reader: Process {
         command: ["cat", "/proc/uptime"]
         
+        onExited: function(exitCode) { if (exitCode !== 0) service.available = false }
         stdout: StdioCollector {
             onStreamFinished: {
-                const value = parseFloat(text.trim().split(/\s+/)[0])
+                const sample = text.trim().split(/\s+/)[0]
+                const value = sample ? Number(sample) : NaN
                 
-                if (Number.isFinite(value))
-                service.seconds = value
+                service.available = Number.isFinite(value) && value >= 0
+                if (service.available) service.seconds = value
             }
         }
     }

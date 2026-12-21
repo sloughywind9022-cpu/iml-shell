@@ -14,7 +14,7 @@ ColumnLayout {
             spacing: 2
             Text { text: "Wireless"; color: Theme.foreground; font.pixelSize: 16; font.bold: true }
             Text {
-                text: root.runtime?.network.wifiEnabled ? "Enabled" : "Disabled"
+                text: !root.runtime?.network?.wifiAvailable ? "Unavailable" : !root.runtime.network.wifiCanToggle ? "Blocked" : root.runtime.network.wifiEnabled ? "Enabled" : "Disabled"
                 color: Theme.muted; font.pixelSize: 12
             }
         }
@@ -22,6 +22,7 @@ ColumnLayout {
 
         // Wi-Fi Switch
         PopupToggle {
+            enabled: root.runtime?.network?.wifiCanToggle ?? false
             checked: root.runtime?.network.wifiEnabled ?? false
             onToggleRequested: root.runtime?.network.toggleWifi()
         }
@@ -32,7 +33,7 @@ ColumnLayout {
     Text {
         text: (root.runtime?.network.wifiNetworks?.length ?? 0) + " networks available"
         color: Theme.muted; font.pixelSize: 12
-        visible: root.runtime?.network.wifiEnabled ?? false
+        visible: !!root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
     }
 
     ListView {
@@ -40,7 +41,7 @@ ColumnLayout {
         Layout.preferredHeight: Math.min(280, Math.max(40, contentHeight))
         clip: true
         spacing: 4
-        visible: root.runtime?.network.wifiEnabled ?? false
+        visible: !!root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
         model: root.runtime?.network.wifiNetworks ?? []
 
         delegate: Rectangle {
@@ -97,7 +98,7 @@ ColumnLayout {
         height: 36
         radius: 10
         color: rescanMouse.containsMouse ? Theme.coralLight : Theme.coral
-        visible: root.runtime?.network.wifiEnabled ?? false
+        visible: !!root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
 
         Text {
             anchors.centerIn: parent

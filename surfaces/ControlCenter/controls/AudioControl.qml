@@ -43,6 +43,7 @@ Item {
                 
                 MouseArea {
                     anchors.fill: parent
+                    enabled: root.runtime?.audio?.available ?? false
                     cursorShape: Qt.PointingHandCursor
                     
                     onClicked: {
@@ -57,11 +58,11 @@ Item {
             }
             
             Text {
-                text: root.runtime
+                text: root.runtime?.audio?.available
                 ? (root.runtime.audio.muted
                 ? "Muted"
                 : root.runtime.audio.volumePercent + "%")
-                : "--%"
+                : "N/A"
                 
                 font.family: "monospace"
                 horizontalAlignment: Text.AlignRight
@@ -87,19 +88,22 @@ Item {
             from: 0
             implicitHeight: 20
             to: 100
-            value: root.runtime?.audio.volumePercent ?? 50
+            enabled: root.runtime?.audio?.available ?? false
+            opacity: enabled ? 1 : 0.45
+            value: root.runtime?.audio?.available ? root.runtime.audio.volumePercent : 0
             
-            onValueChanged: {
-                if (volumeSlider.pressed && root.runtime)
+            onMoved: {
+                if (root.runtime?.audio?.available)
                 root.runtime.audio.setVolume(value / 100)
             }
             
             WheelHandler {
+                enabled: volumeSlider.enabled
                 target: null
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 
                 onWheel: event => {
-                    const step = event.angleDelta.y / 120 * 5
+                    const step = event.angleDelta.y / 120 * (root.runtime?.settings?.volumeStep ?? 5)
                     const nextValue = Math.max(
                     volumeSlider.from,
                     Math.min(volumeSlider.to, volumeSlider.value + step)

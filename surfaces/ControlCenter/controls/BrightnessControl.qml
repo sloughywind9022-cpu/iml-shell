@@ -94,7 +94,7 @@ Item {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 
                 onWheel: event => {
-                    const step = event.angleDelta.y / 120 * 5
+                    const step = event.angleDelta.y / 120 * (root.runtime?.settings?.brightnessStep ?? 5)
                     const nextValue = Math.max(
                     brightnessSlider.from,
                     Math.min(brightnessSlider.to, brightnessSlider.value + step)

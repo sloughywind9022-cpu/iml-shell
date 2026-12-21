@@ -325,7 +325,12 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     visible: historyView.count === 0
-                    text: "No notifications"
+                    width: parent.width - 16
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: root.notifService?.ownerState === "external" ? "Another notification service is active"
+                        : root.notifService?.ownerState === "iml" ? "No notifications"
+                        : "Notification ownership unknown"
                     color: Theme.subtle
                     font.pixelSize: 13
                 }
