@@ -4,6 +4,12 @@ import Quickshell.Services.Mpris
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    onForegroundChanged: {
+        if (foreground && activePlayer && activePlayer.positionSupported)
+            activePlayer.positionChanged()
+    }
     
     // Connected MPRIS players
     readonly property var players:
@@ -90,7 +96,7 @@ QtObject {
         interval: 500
         repeat: true
         
-        running: service.activePlayer !== null
+        running: service.foreground && service.activePlayer !== null
         && service.activePlayer.isPlaying
         && service.activePlayer.positionSupported
         

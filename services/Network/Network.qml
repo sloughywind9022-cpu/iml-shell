@@ -3,9 +3,20 @@ import QtQuick
 import Quickshell.Networking
 import Quickshell.Io
 import "../System/Availability.js" as Cap
+import "../../config/PollPolicy.js" as PollPolicy
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    onForegroundChanged: {
+        if (foreground) Qt.callLater(function() {
+            if (service.foreground && service.connected && service.activeInterface !== "") {
+                service.rxCounter.reload()
+                service.txCounter.reload()
+            }
+        })
+    }
     
     // NetworkManager state
     readonly property bool wifiEnabled:
@@ -104,7 +115,7 @@ QtObject {
     
     // Sampling interval
     property Timer speedTimer: Timer {
-        interval: 1000
+        interval: PollPolicy.interval("network", service.foreground)
         repeat: true
         running: service.connected
         

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DAEMON = Path("iml hyprpaper modified/iml-hyprpaper")
 IPC = Path("services/Wallpaper/IPC")
 CLI = ("iml-ctl", "iml-reload", "iml-diagnostics", "iml-safemode")
-SUPPORT = ("iml-paths.sh", "iml-lifecycle.sh", "iml-instances.py")
+SUPPORT = ("iml-paths.sh", "iml-lifecycle.sh", "iml-instances.py", "iml-profile.py")
 SKIP_DIRS = {".git", ".cache", "__pycache__", "build", "cmake-build-debug", "executable", "node_modules"}
 SKIP_SUFFIX = {".o", ".a", ".so", ".pyc", ".log", ".bak", ".tmp"}
 

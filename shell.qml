@@ -140,6 +140,9 @@ PanelWindow {
     }
     
     runtime: Shell {
+        dashboardActive: root.hasScreen && dashboard.opened
+        resourcesActive: root.hasScreen && dashboard.resourcesActive
+        mediaActive: root.hasScreen && mediaCenter.opened
     }
     
     Component.onCompleted: {
