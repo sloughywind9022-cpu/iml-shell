@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "../../config"
+import "../../config/LayoutPolicy.js" as LayoutPolicy
 
 PanelWindow {
     id: root
@@ -24,7 +25,8 @@ PanelWindow {
     
     visible: outputAvailable && opened
     color: "transparent"
-    implicitHeight: 620
+    readonly property var metrics: LayoutPolicy.wallpaper(screen?.width ?? width, screen?.height ?? 620)
+    implicitHeight: root.metrics.windowHeight
     
     anchors {
         top: true
@@ -58,15 +60,15 @@ PanelWindow {
     Rectangle {
         id: popupCard
         
-        width: 760
-        height: 540
+        width: root.metrics.width
+        height: root.metrics.height
         radius: 24
         color: Theme.background
         
         anchors {
             top: parent.top
             horizontalCenter: parent.horizontalCenter
-            topMargin: 72
+            topMargin: root.metrics.top
         }
         
         border.width: 1
@@ -76,7 +78,7 @@ PanelWindow {
         
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
+            anchors.margins: popupCard.width < 560 ? Theme.spaceMd : 24
             spacing: 14
             
             // Header
@@ -131,6 +133,7 @@ PanelWindow {
                 
                 Text {
                     text: "Library"
+                    visible: popupCard.width >= 360
                     color: Theme.muted
                     font.pixelSize: 13
                 }
@@ -219,7 +222,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 
-                cellWidth: 236
+                cellWidth: Math.max(1, Math.floor(width / LayoutPolicy.columns(width, 180, 3)))
                 cellHeight: 130
                 
                 clip: true
@@ -241,7 +244,7 @@ PanelWindow {
                     Rectangle {
                         id: thumbnail
                         
-                        width: 226
+                        width: Math.max(1, wallpaperGrid.cellWidth - 10)
                         height: 120
                         anchors.centerIn: parent
                         
@@ -364,6 +367,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 
                 Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
                     text: {
                         const library = root.wallpaperService?.library
                         
@@ -380,9 +385,10 @@ PanelWindow {
                     font.pixelSize: 11
                 }
                 
-                Item { Layout.fillWidth: true }
                 
                 Text {
+                    Layout.maximumWidth: Math.max(60, popupCard.width / 3)
+                    elide: Text.ElideRight
                     text: root.targetMonitor || "No connected output"
                     color: Theme.subtle
                     font.pixelSize: 11

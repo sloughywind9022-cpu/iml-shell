@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import "../../config"
+import "../../config/LayoutPolicy.js" as LayoutPolicy
 
 GridView {
     id: root
@@ -25,7 +26,7 @@ GridView {
     }
     
     // Thay phần delegate trong surfaces/Launcher/AppGrid.qml:
-    cellWidth: Math.floor(width / 4)
+    cellWidth: Math.max(1, Math.floor(width / LayoutPolicy.columns(width, 136, 4)))
     cellHeight: 86
     clip: true
     boundsBehavior: Flickable.StopAtBounds

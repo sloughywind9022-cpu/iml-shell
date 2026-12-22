@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import "../../config"
 
@@ -24,6 +25,7 @@ Item {
     
     // Left Island
     Rectangle {
+        id: leftIsland
         anchors {
             left: parent.left
             top: parent.top
@@ -31,22 +33,39 @@ Item {
             topMargin: 10
         }
         
-        width: leftSection.implicitWidth + 20
+        width: Math.min(leftSection.implicitWidth + 20, Math.max(0, Math.min(centerIsland.x, bellIsland.x) - 24))
         height: 48
         radius: 16
         color: Theme.surfaceElevated
         
-        LeftSection {
-            id: leftSection
-            onDashboardToggleRequested: root.dashboardToggleRequested()
-            monitorName: root.monitorName
-            anchors.centerIn: parent
-            runtime: root.runtime
+        Flickable {
+            id: leftScroll
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            contentWidth: leftSection.implicitWidth
+            contentHeight: height
+            clip: true
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentWidth > width
+            ScrollBar.horizontal: ScrollBar {
+                policy: leftScroll.contentWidth > leftScroll.width ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+            }
+            LeftSection {
+                id: leftSection
+                width: implicitWidth
+                height: leftScroll.height
+                onDashboardToggleRequested: root.dashboardToggleRequested()
+                monitorName: root.monitorName
+                runtime: root.runtime
+            }
         }
     }
     
     // Center Island
     Rectangle {
+        id: centerIsland
         anchors {
             horizontalCenter: parent.horizontalCenter
             top: parent.top
@@ -131,6 +150,7 @@ Item {
     
     // Notification Bell Pill (đặt ngay cạnh Left Island hoặc bên trái Right Island)
     Rectangle {
+        id: bellIsland
         anchors {
             right: rightIsland.left
             top: parent.top

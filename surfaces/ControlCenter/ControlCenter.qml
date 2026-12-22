@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../../config"
 import "views"
-import "controls"
+import "../../config/LayoutPolicy.js" as LayoutPolicy
 
 PopupWindow {
     id: root
@@ -17,7 +17,7 @@ PopupWindow {
     property string activeSubPopup: ""
     
     readonly property bool hasSubPopup: activeSubPopup !== ""
-    readonly property bool anyHovered: mainHover.hovered || quickPopup.hovered || bridgeHover.hovered
+    readonly property bool anyHovered: (mainCard.visible && mainHover.hovered) || (quickPopup.visible && quickPopup.hovered) || (bridge.visible && bridgeHover.hovered)
     
     onAnyHoveredChanged: {
         if (root.hoverHandler)
@@ -65,15 +65,11 @@ PopupWindow {
 
     function confirmAction() {
         const action = root.pendingAction
-
         if (!root.opened || (action !== "reboot" && action !== "poweroff"))
             return
-
         root.pendingAction = ""
-
         if (root.runtime?.powerActions?.busy)
             return
-
         root.executeAction(action)
     }
 
@@ -84,41 +80,47 @@ PopupWindow {
         }
     }
     
-    anchor.window: root.anchorWindow
-    anchor.rect.x: root.anchorWindow.width - width - 12
-    anchor.rect.y: root.anchorWindow.height
-    // Khi mở subpopup thì nở rộng thêm 330px sang bên trái, card chính vẫn ghim sát mép phải!
-    readonly property int panelWidth: 450
+    readonly property var metrics: LayoutPolicy.control(anchorWindow?.width ?? 0, anchorWindow?.screen?.height ?? 720, anchorWindow?.height ?? 0)
+    readonly property int panelWidth: metrics.panelWidth
+    readonly property int panelHeight: metrics.panelHeight
     readonly property int popupGap: 10
-    implicitWidth: panelWidth + (hasSubPopup ? quickPopup.width + popupGap : 0)
-    implicitHeight: 600
+    readonly property bool sidePopup: hasSubPopup && metrics.side
+    anchor.window: root.anchorWindow
+    anchor.rect.x: Math.max(0, (root.anchorWindow?.width ?? 0) - width - 12)
+    anchor.rect.y: root.anchorWindow?.height ?? 0
+    implicitWidth: panelWidth + (sidePopup ? metrics.popupWidth + popupGap : 0)
+    implicitHeight: panelHeight
     color: "transparent"
-    visible: root.opened
-    
-    // Vùng cầu nối tàng hình 10px giữa QuickPopup và ControlCenter để chuột đi qua không bị đứt hover
+    visible: root.opened && !!root.anchorWindow && panelWidth > 0 && panelHeight > 0
+
     Item {
+        id: bridge
         x: quickPopup.width
-        y: 80
+        y: root.metrics.popupTop
         width: root.popupGap
-        height: 440
-        visible: root.hasSubPopup
+        height: quickPopup.height
+        visible: root.sidePopup
         HoverHandler { id: bridgeHover }
     }
-    
-    // Card phụ bên trái (chỉ hiện khi chuột phải vào tile)
+
     QuickPopup {
         id: quickPopup
         anchors.left: parent.left
         anchors.top: parent.top
-        anchors.topMargin: 80
+        anchors.topMargin: root.metrics.popupTop
+        width: root.metrics.popupWidth
+        maximumHeight: Math.max(0, root.panelHeight - root.metrics.popupTop)
+        showBack: !root.sidePopup
         runtime: root.runtime
         activeCategory: root.activeSubPopup
+        onBackRequested: root.activeSubPopup = ""
     }
-    
-    // Card Control Center chính bên phải
+
     Rectangle {
+        id: mainCard
         width: root.panelWidth
-        height: 600
+        height: root.panelHeight
+        visible: !root.hasSubPopup || root.sidePopup
         anchors.right: parent.right
         anchors.top: parent.top
         radius: 14
@@ -126,76 +128,17 @@ PopupWindow {
         border.width: 1
         border.color: Theme.borderSubtle
         opacity: root.opened ? 1 : 0
-        
-        HoverHandler {
-            id: mainHover
-        }
-        
-        Flickable {
+        HoverHandler { id: mainHover }
+
+        ControlCenterContent {
             anchors.fill: parent
-            anchors.margins: 18
-            clip: true
-            
-            contentWidth: width
-            contentHeight: contentColumn.implicitHeight
-            
-            Column {
-                id: contentColumn
-                width: parent.width
-                spacing: 14
-                
-                Text {
-                    text: "Control Center"
-                    color: Theme.foreground
-                    font.pixelSize: 20
-                    font.bold: true
-                }
-                
-                Text {
-                    text: "ImL Shell"
-                    color: Theme.muted
-                    font.pixelSize: 12
-                }
-                
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Theme.borderSubtle
-                }
-                
-                QuickSettings {
-                    width: parent.width
-                    runtime: root.runtime
-                    onSubPopupRequested: category => root.toggleSubPopup(category)
-                }
-                
-                PowerControl {
-                    width: parent.width
-                    runtime: root.runtime
-                }
-                
-                AudioControl {
-                    width: parent.width
-                    runtime: root.runtime
-                }
-                
-                BrightnessControl {
-                    width: parent.width
-                    runtime: root.runtime
-                }
-                QuickActions {
-                    width: parent.width
-                    runtime: root.runtime
-                    pendingAction: root.pendingAction
-                    onActionRequested: action => root.requestAction(action)
-                    onActionConfirmed: root.confirmAction()
-                    onActionCancelled: root.cancelAction()
-                }
-            }
-            
-            Behavior on opacity {
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
+            anchors.margins: Theme.spaceLg
+            runtime: root.runtime
+            pendingAction: root.pendingAction
+            onSubPopupRequested: category => root.toggleSubPopup(category)
+            onActionRequested: action => root.requestAction(action)
+            onActionConfirmed: root.confirmAction()
+            onActionCancelled: root.cancelAction()
         }
     }
 }

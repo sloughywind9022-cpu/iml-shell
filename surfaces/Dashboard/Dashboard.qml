@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import "../Launcher"
 import "../../config"
+import "../../config/LayoutPolicy.js" as LayoutPolicy
 
 PanelWindow {
     id: root
@@ -14,6 +14,14 @@ PanelWindow {
     property bool outputAvailable: true
     property bool opened: false
     property bool fadingOut: false
+    readonly property var layout: LayoutPolicy.dashboard(width, height)
+    onOutputAvailableChanged: {
+        if (!outputAvailable) {
+            hideTimer.stop()
+            opened = false
+            fadingOut = false
+        }
+    }
     
     visible: outputAvailable && (opened || fadingOut)
     color: "transparent"
@@ -45,12 +53,15 @@ PanelWindow {
     }
     
     function openDashboard() {
+        if (!root.outputAvailable) return
+        hideTimer.stop()
         fadingOut = false
         opened = true
-        launcher.forceFocus()
+        dashboardContent.focusSearch()
     }
     
     function closeDashboard() {
+        if (!opened) return
         fadingOut = true
         opened = false
         hideTimer.restart()
@@ -82,11 +93,11 @@ PanelWindow {
     Rectangle {
         id: dashboardCard
         
-        width: Math.min(1260, parent.width - 96)
-        height: Math.min(780, parent.height - 116)
+        width: root.layout.width
+        height: root.layout.height
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 18
+        anchors.verticalCenterOffset: root.layout.offset
         
         radius: 20
         color: "#eb1a1d24"
@@ -103,107 +114,16 @@ PanelWindow {
             NumberAnimation { duration: 200; easing.type: Easing.OutQuint }
         }
         
-        focus: root.opened
-        Keys.onEscapePressed: root.closeDashboard()
-        
-        ColumnLayout {
+        // Consume empty card clicks without closing the dashboard backdrop.
+        MouseArea { anchors.fill: parent; onClicked: mouse => { mouse.accepted = true } }
+        DashboardContent {
+            id: dashboardContent
             anchors.fill: parent
-            anchors.margins: 22
-            spacing: 16
-            
-            // Header Top
-            RowLayout {
-                Layout.fillWidth: true
-                
-                Text {
-                    text: "Dashboard"
-                    color: Theme.coral
-                    font.pixelSize: 20
-                    font.bold: true
-                }
-                
-                Item { Layout.fillWidth: true }
-                
-                Rectangle {
-                    Layout.preferredWidth: 30
-                    Layout.preferredHeight: 30
-                    radius: 15
-                    color: closeMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-                    ImLIcon {
-                        name: "close"
-                        color: Theme.foregroundMuted
-                        size: 20
-                        anchors.centerIn: parent
-                    }
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.closeDashboard()
-                    }
-                }
-            }
-            
-            // Nội dung chính: Trái (ResourcePanel 315px) + Phải (Launcher)
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 22
-                
-                ResourcePanel {
-                    runtime: root.runtime
-                    Layout.preferredWidth: 400
-                    Layout.fillHeight: true
-                }
-                
-                Rectangle {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 1
-                    color: "#26ffffff"
-                }
-                
-                Launcher {
-                    id: launcher
-                    runtime: root.runtime
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    onAppLaunched: root.closeDashboard()
-                    onEscaped: root.closeDashboard()
-                }
-            }
-            
-            // Dải thông tin đáy: Network (trái) & System Overview (phải)
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: "#26ffffff"
-                }
-                
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 20
-                    
-                    NetworkPanel {
-                        runtime: root.runtime
-                        Layout.fillWidth: true
-                    }
-                    
-                    Rectangle {
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: 14
-                        color: Theme.borderSubtle
-                    }
-                    
-                    Overview {
-                        runtime: root.runtime
-                    }
-                }
-            }
+            runtime: root.runtime
+            opened: root.opened
+            compact: root.layout.compact
+            focus: root.opened
+            onCloseRequested: root.closeDashboard()
         }
     }
 }
