@@ -45,6 +45,7 @@ QtObject {
 	property Media media: Media {}
 	property Notifications notifications: Notifications {}
 	property Uptime uptime: Uptime {}
+	property SystemIdentity systemIdentity: SystemIdentity {}
 	property Inhibit inhibit: Inhibit {}
 	property WallpaperService wallpaper: WallpaperService { outputService: shell.monitor }
 	property Bridge bridge: Bridge {}

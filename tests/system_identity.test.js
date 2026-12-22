@@ -1,0 +1,23 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const c=vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname,"../services/System/SystemIdentity.js"),"utf8").replace(/^\.pragma library\s*/,""),c);
+let n=0;
+const eq=(a,b)=>{assert.equal(a,b);n++};
+eq(c.parseKernel("6.18.7-cachyos\n"),"6.18.7-cachyos");
+eq(c.parseKernel("6.12.1-arch1-1\n"),"6.12.1-arch1-1");
+eq(c.parseKernel(""),"");eq(c.parseKernel("oops two words"),"");
+eq(c.parseKernel(null),"");
+eq(c.parseDistro('NAME="CachyOS"\nPRETTY_NAME="CachyOS"\nID=cachyos\n'),"CachyOS");
+eq(c.parseDistro('NAME="Arch Linux"\r\nID=arch\r\n'),"Arch Linux");
+eq(c.parseDistro('NAME=Fedora\nPRETTY_NAME="Fedora Linux 43 (Workstation Edition)"'),"Fedora Linux 43 (Workstation Edition)");
+eq(c.parseDistro("ID=debian"),"debian");
+eq(c.parseDistro('PRETTY_NAME="Example \\"Edition\\""'), 'Example "Edition"');
+eq(c.parseDistro("PRETTY_NAME='Example Linux'"),"Example Linux");
+eq(c.parseDistro('#PRETTY_NAME="Fake"\nNAME=Real'),"Real");
+eq(c.parseDistro('PRETTY_NAME="Bad\nNAME=Fallback'),"Fallback");
+eq(c.parseDistro('PRETTY_NAME=""\nNAME=Fallback'),"Fallback");
+eq(c.parseDistro(""),"");eq(c.parseDistro(undefined),"");
+// Content is parsed as text, never evaluated.
+eq(c.parseDistro('PRETTY_NAME="$(touch /tmp/iml-should-not-exist)"'),"$(touch /tmp/iml-should-not-exist)");
+console.log("PASS:",n,"system identity assertions");

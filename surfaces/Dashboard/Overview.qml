@@ -28,7 +28,7 @@ RowLayout {
     Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 12; color: theme.borderSubtle }
     
     Text {
-        text: "Uptime: " + (root.runtime?.uptime?.formatted ?? "2h 14m")
+        text: "Uptime: " + (root.runtime?.uptime?.formatted ?? "N/A")
         color: theme.foreground
         font.pixelSize: 11
     }
@@ -36,7 +36,7 @@ RowLayout {
     Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 12; color: theme.borderSubtle }
     
     Text {
-        text: "Kernel: 6.18.7-cachyos" // Có thể gán nếu có runtime.uname
+        text: "Kernel: " + (root.runtime?.systemIdentity?.kernelRelease || "N/A")
         color: theme.foreground
         font.pixelSize: 11
     }
@@ -44,7 +44,7 @@ RowLayout {
     Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 12; color: theme.borderSubtle }
     
     Text {
-        text: "Distro: CachyOS"
+        text: "Distro: " + (root.runtime?.systemIdentity?.distroName || "N/A")
         color: theme.muted
         font.pixelSize: 11
     }
