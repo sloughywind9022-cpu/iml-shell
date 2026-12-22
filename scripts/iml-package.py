@@ -4,6 +4,8 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
+import stat
 import os
 from pathlib import Path
 import re
@@ -47,7 +49,8 @@ def files_below(directory):
 
 def check(root):
     daemon = root / DAEMON
-    for name in ("CMakeLists.txt", "VERSION", "LICENSE"):
+    for name in ("CMakeLists.txt", "VERSION", "LICENSE", "systemd/hyprpaper.service.in",
+                 "protocols/wlr-layer-shell-unstable-v1.xml"):
         if not regular(daemon / name).stat().st_size:
             fail(f"Empty daemon source: {daemon/name}")
     for name in ("CMakeLists.txt", "helper/main.cpp", "generated/hyprpaper_core-client.cpp",
@@ -74,6 +77,30 @@ def check(root):
         print("NOTE: config/qmldir absent; QML import/load must be checked in runtime gate")
     print("PASS: daemon source, license, private socket and helper protocol v2")
 
+def check_release(root):
+    """Check owner-supplied metadata, not legal approval or runtime acceptance."""
+    for rel in ("LICENSE", "docs/third-party-notices.md", "packaging/release-metadata.json"):
+        if not regular(root / rel).stat().st_size:
+            fail("Missing or empty release evidence: " + rel)
+    metadata = json.loads((root / "packaging/release-metadata.json").read_text())
+    if not isinstance(metadata, dict):
+        fail("Release metadata must be a JSON object")
+    version = metadata.get("pkgver")
+    release = metadata.get("pkgrel")
+    project_license = metadata.get("project_license")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9][A-Za-z0-9._+]*", version):
+        fail("Invalid pkgver: use a packaging-safe version without hyphen")
+    if type(release) is not int or release < 1:
+        fail("Invalid pkgrel: positive integer required")
+    if not isinstance(project_license, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", project_license):
+        fail("Owner must supply a project license identifier")
+    if metadata.get("provenance_reviewed") is not True:
+        fail("Owner must review third-party notices before release")
+    extra = metadata.get("additional_licenses", [])
+    if not isinstance(extra, list) or any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", x) for x in extra):
+        fail("Invalid additional license identifiers")
+    return version, release, sorted({project_license, "BSD-3-Clause", *extra})
+
 def runtime_files(root):
     yield regular(root / "shell.qml")
     for d in ("config", "core", "services", "surfaces", "components"):
@@ -98,16 +125,22 @@ def source_files(root):
     paths = set(runtime_files(root))
     paths.add(regular(root / "scripts/iml-package.py"))
     paths.add(regular(root / "packaging/PKGBUILD"))
+    for rel in ("packaging/release-metadata.json", "packaging/release-metadata.example.json", "packaging/files.list"):
+        if (root / rel).exists():
+            paths.add(regular(root / rel))
     for p in files_below(root / IPC):
         if p.suffix in (".cpp", ".hpp", ".h", ".xml") or p.name == "CMakeLists.txt":
             paths.add(p)
-    for p in files_below(root / DAEMON):
-        with p.open("rb") as f:
-            if f.read(4) == b"\x7fELF":
-                continue
-        if p.suffix == ".so" or re.search(r"\.so\.\d",p.name):
-            continue
-        paths.add(p)
+    daemon = root / DAEMON
+    for rel in ("CMakeLists.txt", "VERSION", "LICENSE", "README.md", "systemd/hyprpaper.service.in",
+                "flake.nix", "flake.lock"):
+        if (daemon / rel).is_file():
+            paths.add(regular(daemon / rel))
+    for folder, suffixes in (("src", {".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh"}),
+                             ("protocols", {".xml"}), ("hw-protocols", {".xml"}), ("nix", {".nix"})):
+        for p in files_below(daemon / folder):
+            if p.suffix in suffixes:
+                paths.add(p)
     for p in files_below(root / "tests"):
         if p.suffix in (".py", ".js", ".json"):
             paths.add(p)
@@ -124,8 +157,13 @@ def empty_dir(path):
     path.mkdir(parents=True, exist_ok=True)
     return path.resolve()
 
-def snapshot(root, output):
+def snapshot(root, output, release=False):
     check(root)
+    version, rel, license_ids = check_release(root) if release else ("0.1.0", 1, ["custom"])
+    # Validate all template placeholders before writing the destination.
+    template = regular(root / "packaging/PKGBUILD").read_text()
+    for token in ("@SOURCE@", "@SHA256@", "@PKGVER@", "@PKGREL@", "@LICENSE@", "@RELEASE@"):
+        if template.count(token) != 1: fail("Invalid PKGBUILD template token: " + token)
     paths = source_files(root)
     out = empty_dir(output)
     # Archive content and metadata stable for an identical source snapshot.
@@ -143,22 +181,34 @@ def snapshot(root, output):
     digest = hashlib.sha256(temp.read_bytes()).hexdigest()
     final = out / f"iml-shell-source-{digest[:16]}.tar.gz"
     temp.rename(final)
-    template = regular(root / "packaging/PKGBUILD").read_text()
-    if template.count("@SOURCE@") != 1 or template.count("@SHA256@") != 1:
-        fail("Invalid PKGBUILD template")
-    (out / "PKGBUILD").write_text(template.replace("@SOURCE@", final.name).replace("@SHA256@", digest))
+    recipe = template.replace("@SOURCE@", final.name).replace("@SHA256@", digest)
+    recipe = recipe.replace("@PKGVER@", version).replace("@PKGREL@", str(rel))
+    recipe = recipe.replace("@LICENSE@", " ".join("'" + x + "'" for x in license_ids))
+    recipe = recipe.replace("@RELEASE@", "1" if release else "0")
+    (out / "PKGBUILD").write_text(recipe)
     print(f"Local package source: {out}")
     print(f"SHA256: {digest}")
 
-def build(root, output):
+def build(root, output, release=False):
     check(root)
+    if release: check_release(root)
     out = empty_dir(output)
-    for source, directory, target in ((root / IPC, out / "helper", "hyprpaper-ipc"),
-                                      (root / DAEMON, out / "daemon", "hyprpaper")):
+    # The upstream CMake generators write bindings into CMAKE_SOURCE_DIR.
+    # Compile from isolated copies so developer source/freeze fingerprints stay intact.
+    work = out / "source"
+    for path in source_files(root):
+        rel = path.relative_to(root)
+        if rel.is_relative_to(IPC) or rel.is_relative_to(DAEMON):
+            target = work / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(out))
+    for source, directory, target in ((work / IPC, out / "helper", "hyprpaper-ipc"),
+                                      (work / DAEMON, out / "daemon", "hyprpaper")):
         subprocess.run(["cmake", "-S", str(source), "-B", str(directory), "-G", "Ninja",
                         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr",
-                        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"], check=True)
-        subprocess.run(["cmake", "--build", str(directory), "--target", target], check=True)
+                        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"], check=True, env=env)
+        subprocess.run(["cmake", "--build", str(directory), "--target", target], check=True, env=env)
     # No cmake --install on the upstream daemon: it would use stock names.
     # Verify that each target produced exactly one executable ELF.
     for directory, target in ((out / "helper", "hyprpaper-ipc"), (out / "daemon", "hyprpaper")):
@@ -176,8 +226,9 @@ def find_binary(directory, name):
         fail(f"Expected exactly one compiled ELF {name} in {directory}; got {len(candidates)}")
     return candidates[0]
 
-def stage(root, builddir, dest):
+def stage(root, builddir, dest, release=False):
     check(root)
+    if release: check_release(root)
     helper = find_binary(builddir / "helper", "hyprpaper-ipc")
     daemon = find_binary(builddir / "daemon", "hyprpaper")
     runtime = list(runtime_files(root))
@@ -201,26 +252,89 @@ def stage(root, builddir, dest):
     licenses = out / "usr/share/licenses/iml-shell"
     copy(root / DAEMON / "LICENSE", licenses / "hyprpaper-LICENSE")
     copy(root / IPC / "protocol/hyprpaper_core.xml", licenses / "hyprpaper_core.xml")
+    copy(root / DAEMON / "protocols/wlr-layer-shell-unstable-v1.xml", licenses / "wlr-layer-shell-unstable-v1.xml")
+    if (root / "docs/third-party-notices.md").is_file():
+        copy(regular(root / "docs/third-party-notices.md"), licenses / "third-party-notices.md")
     if (root / "LICENSE").is_file():
         copy(regular(root / "LICENSE"), licenses / "ImL-LICENSE")
     else:
         print("WARN: ImL project license not present; local testing only, release blocked")
+    audit_stage(root, out, release=release)
     print(f"PASS: staged package at {out}; no stock files, services or user files installed")
+
+def audit_stage(root, dest, release=False):
+    """Read-only check exact package-owned paths, targets, content and file modes."""
+    if dest.is_symlink() or not dest.is_dir():
+        fail("Invalid stage directory")
+    if release: check_release(root)
+    expected = {}
+    share = Path("usr/share/iml-shell")
+    for p in runtime_files(root):
+        rel = p.relative_to(root)
+        mode = 0o755 if rel.parts[0] == "scripts" and rel.name in CLI else 0o644
+        expected[share / rel] = ("file", mode, p)
+    for name in CLI:
+        expected[Path("usr/bin") / name] = ("link", None, f"../share/iml-shell/scripts/{name}")
+    for name in ("iml-hyprpaper", "hyprpaper-ipc"):
+        expected[Path("usr/lib/iml-shell") / name] = ("elf", 0o755, None)
+    licenses = Path("usr/share/licenses/iml-shell")
+    expected[licenses / "hyprpaper-LICENSE"] = ("file", 0o644, root / DAEMON / "LICENSE")
+    expected[licenses / "hyprpaper_core.xml"] = ("file", 0o644, root / IPC / "protocol/hyprpaper_core.xml")
+    expected[licenses / "wlr-layer-shell-unstable-v1.xml"] = ("file", 0o644, root / DAEMON / "protocols/wlr-layer-shell-unstable-v1.xml")
+    if (root / "docs/third-party-notices.md").is_file():
+        expected[licenses / "third-party-notices.md"] = ("file", 0o644, root / "docs/third-party-notices.md")
+    if (root / "LICENSE").is_file():
+        expected[licenses / "ImL-LICENSE"] = ("file", 0o644, root / "LICENSE")
+    allowed_dirs = {p for path in expected for p in path.parents if p != Path(".")}
+    found = set()
+    for directory, dirs, files in os.walk(dest, followlinks=False):
+        for name in dirs + files:
+            path=Path(directory)/name
+            rel=path.relative_to(dest)
+            if path.is_dir() and not path.is_symlink():
+                if rel not in allowed_dirs: fail("Unexpected staged directory: " + str(rel))
+                continue
+            if rel not in expected: fail("Unexpected staged path: " + str(rel))
+            kind, mode, value = expected[rel]
+            if kind == "link":
+                if not path.is_symlink() or os.readlink(path) != value:
+                    fail("Invalid staged symlink: " + str(rel))
+            else:
+                if path.is_symlink() or not path.is_file() or stat.S_IMODE(path.stat().st_mode) != mode:
+                    fail("Invalid staged type/mode: " + str(rel))
+                if kind == "file" and path.read_bytes() != value.read_bytes():
+                    fail("Staged content differs: " + str(rel))
+                if kind == "elf":
+                    with path.open("rb") as f:
+                        if f.read(4) != b"\x7fELF": fail("Not a staged ELF: " + str(rel))
+            found.add(rel)
+    missing = set(expected) - found
+    if missing: fail("Missing staged path: " + str(sorted(missing)[0]))
+    print(f"PASS: audit-stage — {len(found)} exact owned files/symlinks; no unexpected paths")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("check")
+    c = sub.add_parser("check"); c.add_argument("--release", action="store_true")
     s = sub.add_parser("snapshot"); s.add_argument("--output", required=True, type=Path)
     b = sub.add_parser("build"); b.add_argument("--build-dir", required=True, type=Path)
     p = sub.add_parser("stage")
     p.add_argument("--build-dir", required=True, type=Path); p.add_argument("--dest", required=True, type=Path)
+    audit = sub.add_parser("audit-stage"); audit.add_argument("--dest", required=True, type=Path)
+    for command in (s, b, p, audit):
+        command.add_argument("--release", action="store_true")
     args = parser.parse_args()
     try:
-        if args.command == "check": check(ROOT)
-        elif args.command == "snapshot": snapshot(ROOT, args.output)
-        elif args.command == "build": build(ROOT, args.build_dir)
-        elif args.command == "stage": stage(ROOT, args.build_dir, args.dest)
+        if args.command == "check":
+            check(ROOT)
+            if args.release:
+                check_release(ROOT)
+                print("PASS: owner-supplied release metadata (not runtime approval)")
+        elif args.command == "snapshot": snapshot(ROOT, args.output, args.release)
+        elif args.command == "build": build(ROOT, args.build_dir, args.release)
+        elif args.command == "stage": stage(ROOT, args.build_dir, args.dest, args.release)
+        elif args.command == "audit-stage": audit_stage(ROOT, args.dest, args.release)
     except (OSError, ValueError, ET.ParseError, subprocess.CalledProcessError) as e:
         print("ImL packaging:", e, file=sys.stderr)
         return 1

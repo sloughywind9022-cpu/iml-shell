@@ -38,9 +38,16 @@ QtObject {
             if (!config)
             return [];
             
-            return config.recursiveLibraryScan
-            ? ["find", config.libraryDirectory, "-type", "f"]
-            : ["find", config.libraryDirectory, "-maxdepth", "1", "-type", "f"];
+            // Primary library is created by directoryProcess. Never create or move the old library.
+            const command = ["sh", "-c",
+                'primary="$1"; legacy="$2"; shift 2; status=0; ' +
+                'find -H "$primary" "$@" -type f || status=$?; ' +
+                'if [ -n "$legacy" ] && [ "$legacy" != "$primary" ] && [ -d "$legacy" ]; then ' +
+                'find -H "$legacy" "$@" -type f || status=$?; fi; exit "$status"',
+                "iml-wallpaper-scan", config.libraryDirectory, config.legacyLibraryDirectory];
+            if (!config.recursiveLibraryScan)
+                command.push("-maxdepth", "1");
+            return command;
         }
         
         stdout: StdioCollector {
@@ -67,6 +74,10 @@ QtObject {
     function scan() {
         if (!config || scanning)
         return;
+        if (!config.libraryDirectory) {
+            error = "HOME is unavailable; wallpaper scan skipped";
+            return;
+        }
         
         scanning = true;
         error = "";

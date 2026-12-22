@@ -30,8 +30,12 @@ QtObject {
     readonly property string serviceConfigDirectory:
     configHome + "/iml-shell/wallpaper"
     
+    // User-facing wallpaper library. Keep legacy paths readable for saved assignments.
     readonly property string libraryDirectory:
-    dataHome + "/iml-shell/wallpapers"
+    homeDirectory ? homeDirectory + "/Pictures/Wallpapers" : ""
+
+    readonly property string legacyLibraryDirectory:
+    dataHome ? dataHome + "/iml-shell/wallpapers" : ""
     
     readonly property string stateDirectory:
     stateHome + "/iml-shell/wallpaper"

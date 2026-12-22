@@ -1,29 +1,35 @@
-# M1.5 development template. Generate local snapshot with scripts/iml-package.py.
+# M5.1 local package template. Generate local snapshot with scripts/iml-package.py.
 pkgname=iml-shell
-pkgver=0.1.0
-pkgrel=1
-pkgdesc='ImL Shell development package (local build, not a release)'
+pkgver=@PKGVER@
+pkgrel=@PKGREL@
+_iml_release=@RELEASE@
+pkgdesc='ImL Shell (local package; release acceptance separate)'
 arch=('x86_64')
 url='https://github.com/sloughywind9022-cpu/iml-shell'
-license=('custom')
+license=(@LICENSE@)
 depends=('quickshell>=0.3.2' 'hyprland' 'hyprlang>=0.6.0' 'hyprutils>=0.2.4'
-         'hyprtoolkit>=0.4.1' 'hyprwire' 'wayland' 'pixman' 'libdrm'
+         'hyprtoolkit>=0.4.1' 'hyprwire' 'wayland' 'pixman' 'libdrm' 'libglvnd' 'file'
          'bash' 'python' 'coreutils' 'util-linux' 'procps-ng' 'grep' 'sed' 'gawk' 'findutils')
-makedepends=('cmake' 'ninja' 'pkgconf' 'hyprwayland-scanner>=0.4.0' 'wayland-protocols')
+makedepends=('cmake' 'ninja' 'pkgconf' 'hyprwayland-scanner>=0.4.0' 'wayland-protocols' 'git')
 optdepends=('networkmanager: network controls' 'pipewire: audio controls'
             'bluez: Bluetooth controls' 'upower: battery status'
             'power-profiles-daemon: power profiles' 'playerctl: media/optional bridge'
-            'brightnessctl: brightness controls' 'noto-fonts: text fallback'
+            'brightnessctl: brightness controls' 'lm_sensors: CPU temperature telemetry' 'noto-fonts: text fallback'
             'ttf-jetbrains-mono-nerd: icon glyphs')
+options=('!debug')
 source=('@SOURCE@')
 sha256sums=('@SHA256@')
 
 build() {
     cd "$srcdir/iml-shell-source"
-    python3 scripts/iml-package.py build --build-dir "$srcdir/iml-build"
+    local -a release_flags=()
+    if [[ "$_iml_release" == 1 ]]; then release_flags+=(--release); fi
+    python3 scripts/iml-package.py build --build-dir "$srcdir/iml-build" "${release_flags[@]}"
 }
 
 package() {
     cd "$srcdir/iml-shell-source"
-    python3 scripts/iml-package.py stage --build-dir "$srcdir/iml-build" --dest "$pkgdir"
+    local -a release_flags=()
+    if [[ "$_iml_release" == 1 ]]; then release_flags+=(--release); fi
+    python3 scripts/iml-package.py stage --build-dir "$srcdir/iml-build" --dest "$pkgdir" "${release_flags[@]}"
 }
