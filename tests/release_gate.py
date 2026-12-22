@@ -97,6 +97,10 @@ def source_blockers(root):
         pkg["check"](root)
     except (OSError,ValueError,RuntimeError,ParseError) as e:
         blockers.append("real package source check: "+str(e))
+    try:
+        pkg["check_release"](root)
+    except (OSError, ValueError, RuntimeError) as e:
+        blockers.append("release metadata: "+str(e))
     return blockers
 
 def verify_report(report,current):
