@@ -1,5 +1,5 @@
 -- ==================== ImL Shell ====================--
-local iml_ipc = "qs -p ~/.config/iml-shell ipc call"
+local iml_ipc = "env IML_SHELL_DIR=/usr/share/iml-shell iml-ctl"
 
 create_bind("ALT + D", hl.dsp.exec_cmd(iml_ipc .. " dashboard toggle"))
 
