@@ -66,7 +66,7 @@ test('power profiles without performance support', () => {
 });
 for (const name of ['backlightProbe', 'gpuProbe', 'temperatureProbe', 'frequencyProbe']) {
     test(name + ' shell syntax', () => assert.equal(spawnSync('sh', ['-n', '-c', hw[name]]).status, 0));
-    test(name + ' read-only host smoke test', () => {
+    if (!process.argv.includes('--static-only')) test(name + ' read-only host smoke test', () => {
         const result = spawnSync('sh', ['-c', hw[name]], {timeout: 10000, encoding: 'utf8'});
         assert.equal(result.status, 0, result.stderr);
     });
