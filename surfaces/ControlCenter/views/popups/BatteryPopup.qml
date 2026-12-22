@@ -21,7 +21,7 @@ ColumnLayout {
 
             ImLIcon {
                 anchors.centerIn: parent
-                name: (root.runtime?.inhibit?.active ?? false) ? "brightness" : "sleep"
+                name: (root.runtime?.inhibit?.active ?? false) ? "coffee-hot" : "coffee-empty"
                 color: (root.runtime?.inhibit?.active ?? false) ? Theme.textOnAccent : Theme.foregroundMuted
                 size: 26
             }

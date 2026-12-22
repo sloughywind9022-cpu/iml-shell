@@ -9,7 +9,7 @@ assets = root / "assets/icons"
 policy = (root/"config/IconPolicy.js").read_text()
 import json
 names = json.loads(re.search(r"var names = (\[.*?\]);", policy).group(1))
-assert len(names) == len(set(names)) == 67
+assert len(names) == len(set(names)) == 69
 package = runpy.run_path(str(root/"scripts/iml-package.py"))
 packaged = set(package["runtime_files"](root))
 ns = "{http://www.w3.org/2000/svg}"
@@ -25,7 +25,7 @@ for name in names:
 for f in ("ImLIcon.qml","ImLIconLabel.qml","IconPolicy.js"):
     assert root/"config"/f in packaged
 component = (root/"config/ImLIcon.qml").read_text()
-assert 'IconPolicy.resolve(root.name)' in component and 'maskSource: glyph' in component
+assert 'IconPolicy.resolve(root.name)' in component and 'source: glyph' in component and 'colorizationColor: root.color' in component
 assert 'visible: glyph.status === Image.Error' in component
 used = 0
 for folder in ("surfaces","services"):
@@ -47,4 +47,4 @@ center=(root/"surfaces/ControlCenter/ControlCenter.qml").read_text()
 assert 'if (action === "reboot" || action === "poweroff")' in center
 assert 'WheelHandler' in (root/"surfaces/ControlCenter/controls/AudioControl.qml").read_text()
 assert used >= 15
-print("PASS: 67 packaged SVGs, shared icon components, no private-use glyphs in surfaces/services, 4 power actions and confirmation contract (static)")
+print("PASS: 69 packaged SVGs, shared icon components, no private-use glyphs in surfaces/services, 4 power actions and confirmation contract (static)")

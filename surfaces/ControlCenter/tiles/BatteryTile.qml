@@ -24,9 +24,9 @@ Rectangle {
         anchors.left: parent.left
         anchors.leftMargin: Theme.spaceMd
         anchors.verticalCenter: parent.verticalCenter
-        name: IconPolicy.batteryIcon(root.runtime?.battery?.available ?? false, root.runtime?.battery?.percentageInt ?? 0, root.runtime?.battery?.status ?? "")
+        name: root.inhibitActive ? "coffee-hot" : IconPolicy.batteryIcon(root.runtime?.battery?.available ?? false, root.runtime?.battery?.percentageInt ?? 0, root.runtime?.battery?.status ?? "")
         size: Theme.iconMedium
-        color: Theme.foreground
+        color: root.inhibitActive ? Theme.coral : Theme.foreground
     }
     Text {
         anchors.left: tileIcon.right

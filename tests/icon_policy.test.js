@@ -9,7 +9,7 @@ vm.runInContext(source, c);
 let checks = 0;
 const eq = (actual, expected) => { assert.equal(actual, expected); checks++; };
 const assets = fs.readdirSync(path.join(root, "assets/icons")).filter(n => n.endsWith(".svg")).map(n => n.slice(0,-4));
-eq(c.names.length, 67);
+eq(c.names.length, 69);
 for (const n of c.names) { eq(assets.includes(n), true); eq(c.resolve(n), n); }
 for (const n of ["", "../shell", "foo", null, undefined]) eq(c.resolve(n), "info");
 for (let p = 0; p <= 100; p++) eq(c.batteryIcon(true,p,"Discharging"), "battery-"+Math.round(p/20)*20);
