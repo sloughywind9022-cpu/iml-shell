@@ -69,7 +69,7 @@ PanelWindow {
     
     Timer {
         id: hideTimer
-        interval: 150
+        interval: 200
         onTriggered: root.fadingOut = false
     }
     
@@ -121,6 +121,7 @@ PanelWindow {
             anchors.fill: parent
             runtime: root.runtime
             opened: root.opened
+            enabled: root.opened
             compact: root.layout.compact
             focus: root.opened
             onCloseRequested: root.closeDashboard()

@@ -15,6 +15,13 @@ Flickable {
     contentHeight: contentColumn.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
 
+    onPendingActionChanged: {
+        if (pendingAction !== "") Qt.callLater(function() {
+            if (content.visible && content.pendingAction !== "")
+                content.contentY = Math.max(0, Math.min(quickActions.y, content.contentHeight - content.height))
+        })
+    }
+
     Column {
         id: contentColumn
         width: content.width
@@ -40,6 +47,7 @@ Flickable {
         AudioControl { width: parent.width; runtime: content.runtime }
         BrightnessControl { width: parent.width; runtime: content.runtime }
         QuickActions {
+            id: quickActions
             width: parent.width
             runtime: content.runtime
             pendingAction: content.pendingAction

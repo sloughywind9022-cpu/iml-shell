@@ -1,4 +1,5 @@
 import QtQuick
+import "../../config/InteractionPolicy.js" as InteractionPolicy
 import QtQuick.Controls
 import Quickshell
 import "../../config"
@@ -135,6 +136,7 @@ Item {
         }
         
         HoverHandler {
+            id: rightHover
             onHoveredChanged: {
                 if (hovered) {
                     closeTimer.stop()
@@ -198,7 +200,10 @@ Item {
         id: closeTimer
         
         interval: root.runtime?.settings?.hoverCloseDelayMs ?? 250
-        onTriggered: if (!root.controlPinned && root.controlPopup) root.controlPopup.opened = false
+        onTriggered: {
+            if (root.controlPopup && InteractionPolicy.shouldClose(root.controlPinned, rightHover.hovered, root.controlPopup.anyHovered))
+                root.controlPopup.opened = false
+        }
     }
     Timer {
         id: centerCloseTimer

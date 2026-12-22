@@ -6,6 +6,7 @@ import Quickshell
 import "../../config"
 import "views"
 import "../../config/LayoutPolicy.js" as LayoutPolicy
+import "../../config/InteractionPolicy.js" as InteractionPolicy
 
 PopupWindow {
     id: root
@@ -25,14 +26,15 @@ PopupWindow {
     }
     
     function toggleSubPopup(category) {
+        root.cancelAction()
         activeSubPopup = (activeSubPopup === category) ? "" : category
     }
     
     property string pendingAction: ""
     
     function executeAction(action) {
-        if (!root.runtime)
-        return
+        if (!root.runtime || !root.opened || root.runtime?.powerActions?.busy || !InteractionPolicy.knownAction(action))
+            return
         
         switch (action) {
             case "logout":
@@ -51,6 +53,8 @@ PopupWindow {
     }
     
     function requestAction(action) {
+        if (!root.runtime || !InteractionPolicy.canRequest(action, root.opened, root.runtime?.powerActions?.busy ?? false, root.pendingAction))
+            return
         if (action === "reboot" || action === "poweroff") {
             pendingAction = action
             return
@@ -65,10 +69,8 @@ PopupWindow {
 
     function confirmAction() {
         const action = root.pendingAction
-        if (!root.opened || (action !== "reboot" && action !== "poweroff"))
-            return
-        root.pendingAction = ""
-        if (root.runtime?.powerActions?.busy)
+        root.cancelAction()
+        if (!root.runtime || !InteractionPolicy.canConfirm(action, root.opened, root.runtime?.powerActions?.busy ?? false))
             return
         root.executeAction(action)
     }

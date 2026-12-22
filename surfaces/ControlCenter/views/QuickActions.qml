@@ -91,6 +91,7 @@ Column {
                 width: (parent.width - 8) / 2
                 height: 40
                 text: "Cancel"
+                Accessible.name: "Cancel power action"
                 onClicked: actionsRoot.actionCancelled()
             }
 
@@ -98,7 +99,7 @@ Column {
                 width: (parent.width - 8) / 2
                 height: 40
                 text: actionsRoot.pendingAction === "reboot" ? "Reboot" : "Shutdown"
-                enabled: !(actionsRoot.runtime?.powerActions?.busy ?? false)
+                enabled: !!actionsRoot.runtime && !(actionsRoot.runtime?.powerActions?.busy ?? false)
                 onClicked: actionsRoot.actionConfirmed()
             }
         }

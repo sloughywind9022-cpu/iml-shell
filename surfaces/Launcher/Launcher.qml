@@ -15,7 +15,7 @@ ColumnLayout {
     spacing: 12
     
     function forceFocus() {
-        searchField.forceFocus()
+        searchField.forceActiveFocus()
     }
     
     RowLayout {
@@ -77,20 +77,12 @@ ColumnLayout {
                     visible: parent.text.length === 0
                 }
                 
-                function forceFocus() {
-                    searchField.forceActiveFocus()
-                }
-                
+                activeFocusOnTab: true
+                Accessible.name: "Search applications"
                 Keys.onEscapePressed: root.escaped()
-                Keys.onReturnPressed: {
-                    if (appGrid.count > 0) {
-                        const firstApp = appGrid.model[0]
-                        if (firstApp) {
-                            firstApp.execute()
-                            root.appLaunched()
-                        }
-                    }
-                }
+                Keys.onDownPressed: appGrid.focusFromSearch()
+                Keys.onReturnPressed: appGrid.activateIndex(0)
+                Keys.onEnterPressed: appGrid.activateIndex(0)
             }
         }
     }
@@ -113,5 +105,7 @@ ColumnLayout {
         }
         searchQuery: searchField.text
         onAppLaunched: root.appLaunched()
+        onSearchFocusRequested: root.forceFocus()
+        onEscapeRequested: root.escaped()
     }
 }
