@@ -7,6 +7,10 @@ For now this just a concept, can only run local and some of its services might n
 
 An experimental desktop shell built with Quickshell and Hyprland, aiming to become an independent, all-in-one desktop environment.
 
+## android application
+
+Visit [the Android bridge app](https://github.com/sloughywind9022-cpu/android-bridge-app-for-iml-shell).
+
 ## Development Status
 
 > **Pre-1.0 — Active development**
