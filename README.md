@@ -1,53 +1,215 @@
-# IMMORTAL-SHELL: v0.9444-prerelease
+<div align="center">
+  <img src="assets/images/iml-logo.png" width="160" alt="ImL Shell Logo">
 
-This project should be able to run normally after v1.0
-For now this just a concept, can only run local and some of its services might not run normally
+  <h1>ImL Shell</h1>
 
-## ImL Shell
+  <p><strong>Immortal Lord Shell</strong></p>
+  <p>An independent, modular, all-in-one desktop shell for Hyprland.</p>
 
-An experimental desktop shell built with Quickshell and Hyprland, aiming to become an independent, all-in-one desktop environment.
+  <img src="https://img.shields.io/badge/version-v0.9444--prerelease-FF786E">
+  <img src="https://img.shields.io/badge/Framework-Quickshell-blue">
+  <img src="https://img.shields.io/badge/Platform-Wayland-4799E6">
+  <img src="https://img.shields.io/badge/Status-Active_Development-orange">
+</div>
 
-## android application
+---
 
-Visit [the Android bridge app](https://github.com/sloughywind9022-cpu/android-bridge-app-for-iml-shell).
+## Overview
 
-## Development Status
+ImL Shell is an independent desktop shell built with Quickshell,
+Qt/QML and Hyprland, designed to provide an integrated desktop
+experience through a modular and maintainable architecture.
 
-> **Pre-1.0 — Active development**
+The project aims to combine desktop controls, system monitoring,
+application launching, media management and wallpaper management
+into a unified environment.
 
-ImL Shell currently operates in a transitional hybrid environment while its independent core, services, configuration system, and packaging infrastructure are being developed.
+ImL Shell is currently in active prerelease development.
+Standalone operation has been demonstrated on Arch Linux,
+but full release acceptance is still in progress.
 
-### Hybrid Environment
+## Features
 
-Parts of the current development environment still rely on an existing Caelestia-based setup.
+- Dynamic workspace bar and window tracking
+- Integrated dashboard and application launcher
+- CPU, GPU, memory and storage monitoring
+- Network, Bluetooth, audio and brightness controls
+- Battery monitoring and power profile management
+- Notification center and media controls
+- Volume, brightness and microphone OSD
+- Custom SVG icon system and shared UI components
+- Responsive layouts and adaptive polling
+- Capability-based hardware detection
+- Custom wallpaper backend and private IPC
+- Optional Android companion application
 
-The ImL session launcher intentionally stops conflicting Caelestia processes when switching sessions. This is a temporary compatibility measure, not intended behavior for the independent release.
+## Architecture
 
-Running both shells simultaneously is not officially supported.
+```text
+ImL Shell
+├── Core
+├── Configuration
+├── Shared UI Components
+├── Desktop Surfaces
+├── System Services
+├── Hyprland Integration
+├── Wallpaper Backend
+├── IPC and Lifecycle Management
+└── Packaging and Validation
+```
 
-### Hardware Compatibility
+Hardware-specific capabilities are detected dynamically.
+Unavailable sensors and unsupported devices should degrade
+gracefully instead of preventing the shell from operating.
 
-Hardware detection is transitioning toward a capability-based architecture rather than relying on developer-specific hardware configurations.
+## Wallpaper Backend
 
-Unsupported or unavailable capabilities should degrade gracefully without preventing the shell from operating.
+ImL Shell includes a customized Hyprpaper implementation:
 
-Testing is currently limited primarily to the developer's system.
+- Dedicated iml-hyprpaper executable
+- Private IPC protocol
+- Wallpaper selection and monitor assignment
+- Persistent wallpaper state and restoration
+- Independent backend lifecycle management
 
-### Roadmap
+The default wallpaper library is:
 
-- M0 — Architecture Audit
-- M1 — Independent Core
-- M2 — Compositor Correctness
-- M3 — Unified UI Architecture
-- M4 — Feature Freeze & Stability
-- M5 — Independent Release
+```text
+~/Pictures/Wallpapers/
+```
 
-The goal of v1.0 is to provide a reproducible, independently installable shell without relying on another desktop shell.
+Stock Hyprpaper is not a substitute for the custom backend.
 
-### Compatibility Notice
+## Android Companion
 
-Expect incomplete features, hardware-specific issues, breaking changes, and manual configuration requirements until the first stable release.
+ImL Shell has a separate Android companion application.
 
-Build with:
-quickshell: 0.3.2
-hyprland.lua : 0.57.2-1
+[Android Bridge for ImL Shell](https://github.com/sloughywind9022-cpu/android-bridge-app-for-iml-shell)
+
+The companion application and desktop bridge are optional
+components of the ImL ecosystem.
+
+## Compatibility
+
+| Environment | Status |
+|---|---|
+| CachyOS | Developer environment |
+| Arch Linux x86_64 | Standalone VM smoke test passed |
+| QEMU/KVM with VirtIO GPU and VirGL | Tested |
+| Other Linux distributions | Not yet verified |
+| Other Wayland compositors | Not officially supported |
+
+### Development stack
+
+| Component | Version / Technology |
+|---|---|
+| Quickshell | 0.3.2 baseline |
+| Hyprland | 0.57.2, Lua configuration |
+| Qt | Qt 6 / QML |
+| Hyprtoolkit | 0.8.0 tested in VM |
+| Aquamarine | 0.16.0 tested in VM |
+| Native backend | C++ |
+| Packaging | Arch Linux PKGBUILD |
+
+Compatibility with future upstream updates is not guaranteed.
+
+### Virtual machines
+
+Virtual machines may require a 3D-capable virtual GPU
+for the native wallpaper backend.
+
+For QEMU/KVM, VirtIO GPU with VirGL acceleration was used
+successfully during initial Arch Linux testing.
+
+### Hybrid sessions
+
+ImL Shell does not require Caelestia Shell to operate.
+
+Legacy hybrid development configurations remain available,
+but running multiple desktop shells simultaneously is not
+officially supported.
+
+## Installation
+
+ImL Shell currently provides a local development packaging workflow.
+
+A full source checkout is required to build the customized native
+wallpaper backend and IPC helper.
+
+See the [installation guide](docs/major-update-install.md)
+before building or installing the package.
+
+After installing a local test package, launch ImL Shell from
+an active Hyprland session:
+
+```sh
+env IML_SHELL_DIR=/usr/share/iml-shell iml-reload
+```
+
+Hyprland configuration and keybindings are managed separately.
+
+## Development Roadmap
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 | Architecture Audit | Implemented |
+| M1 | Independent Core | Implemented |
+| M2 | Compositor Correctness | Implemented |
+| M3 | Unified UI Architecture | Implemented |
+| M4 | Feature Freeze and Stability | Implemented |
+| M5 | Packaging and Release Preparation | Implemented |
+| v1.0 | Stable Independent Release | Pending validation |
+
+### Validation progress
+
+- [x] Major Update implementation
+- [x] Static regression gate: 14/14 suites at the tested revision
+- [x] Native package build in Arch Linux VM
+- [x] Standalone shell startup in Arch Linux VM
+- [x] Custom wallpaper backend smoke test
+- [x] Hyprland Lua integration smoke test
+- [ ] Extended runtime and performance testing
+- [ ] Multi-monitor and hardware compatibility validation
+- [ ] Complete installation and removal acceptance
+- [ ] License and provenance review
+- [ ] Stable v1.0 release
+
+## Documentation
+
+- [Major Update Guide](docs/major-update-guide.md)
+- [Architecture](docs/major-update-architecture.md)
+- [Installation](docs/major-update-install.md)
+- [Release Notes](docs/major-update-release-notes.md)
+- [Hardware Compatibility](docs/hardware-compatibility.md)
+- [Hyprland Keybindings](docs/keybindsetting.md)
+- [VM Acceptance](docs/m5.2-vm-acceptance.md)
+- [Release Candidate Validation](docs/release-candidate.md)
+
+## Project Status
+
+ImL Shell started on November 1, 2026, as a personal desktop
+shell project.
+
+It is independently developed as a non-commercial project
+with a long-term development roadmap.
+
+The current prerelease is intended for development and testing.
+Breaking changes and compatibility issues may still occur.
+
+## License
+
+Project licensing and third-party provenance are pending
+final review before the first stable public release.
+
+Bundled third-party components retain their respective licenses.
+
+---
+
+<div align="center">
+
+**ImL Shell — Immortal Lord Shell**
+
+Built for independence.
+
+</div>
+
