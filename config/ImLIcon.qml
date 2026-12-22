@@ -10,7 +10,7 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    // Use the SVG alpha as a mask, independent of its black source ink.
+    // Tint the SVG directly; brightness normalizes black source ink.
     Image {
         id: glyph
         anchors.fill: parent

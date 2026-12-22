@@ -2,24 +2,37 @@ import QtQuick
 import QtQuick.Layouts
 import "../../../../config"
 
-Rectangle {
+ImLListRow {
     id: row
-    property bool selected: false
     property string deviceLabel: ""
     signal activated()
     Layout.fillWidth: true
     height: 34
     radius: 8
-    color: row.selected ? Theme.accentSurface : Theme.surfaceAlt
+
 
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 10; anchors.rightMargin: 10
         spacing: 8
-        Text {
-            text: row.selected ? "◉" : "○"
-            color: row.selected ? Theme.coral : Theme.muted
-            font.pixelSize: 14
+        Item {
+            implicitWidth: 18
+            implicitHeight: 18
+            ImLIcon {
+                anchors.centerIn: parent
+                name: "check"
+                color: Theme.coral
+                size: 18
+                visible: row.selected
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 10; height: 10; radius: 5
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.muted
+                visible: !row.selected
+            }
         }
         Text {
             Layout.fillWidth: true

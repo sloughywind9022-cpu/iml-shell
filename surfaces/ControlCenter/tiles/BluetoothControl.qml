@@ -1,127 +1,30 @@
-
 import QtQuick
-import QtQuick.Controls
 import "../../../config"
 import "../../../config/IconPolicy.js" as IconPolicy
 
-Rectangle {
+ImLTile {
     id: root
-    
     property var runtime
-    signal rightClicked()
-    
-    width: (parent.width - 10) / 2
-    height: 76
-    radius: 15
-    
-    color: root.runtime?.bluetooth.enabled
-    ? Theme.accentSurface
-    : Theme.surfaceAlt
-    
-    Behavior on color {
-        ColorAnimation {
-            duration: 180
-            easing.type: Easing.OutCubic
-        }
-    }
-    
-    border.width: 1
-    border.color: tileMouse.pressed ? Theme.accentLight
-    : tileHover.hovered ? Theme.accent
-    : Theme.borderSubtle
-    
-    Behavior on border.color {
-        ColorAnimation {
-            duration: 180
-            easing.type: Easing.OutCubic
-        }
-    }
-    
-    ImLIcon {
-        id: tileIcon
-        anchors.left: parent.left
-        anchors.leftMargin: Theme.spaceMd
-        anchors.verticalCenter: parent.verticalCenter
-        name: IconPolicy.bluetoothIcon(root.runtime?.bluetooth?.available ?? false, root.runtime?.bluetooth?.enabled ?? false, root.runtime?.bluetooth?.connected ?? false)
-        size: Theme.iconMedium
-        color: Theme.foreground
-    }
-    Text {
-        anchors.left: tileIcon.right
-        anchors.leftMargin: Theme.spaceSm
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.right: parent.right
-        anchors.rightMargin: 12
+    selected: !!(root.runtime?.bluetooth?.enabled ?? false)
+    primaryEnabled: root.runtime?.bluetooth?.available ?? false
+    iconName: IconPolicy.bluetoothIcon(root.runtime?.bluetooth?.available ?? false, root.runtime?.bluetooth?.enabled ?? false, root.runtime?.bluetooth?.connected ?? false)
+    labelLines: 1
+    label: {
+        if (!root.runtime)
+        return "Bluetooth"
         
-        text: {
-            if (!root.runtime)
-            return "Bluetooth"
-            
-            const bluetooth = root.runtime.bluetooth
-            
-            if (!bluetooth.available)
-            return "Bluetooth Unavailable"
-            
-            if (!bluetooth.enabled)
-            return "Bluetooth Off"
-            
-            if (bluetooth.connected)
-            return bluetooth.connectedDevices[0].name
-            
-            return "Bluetooth"
-        }
+        const bluetooth = root.runtime.bluetooth
         
-        color: Theme.foreground
-        font.pixelSize: 14
-        font.bold: true
-        elide: Text.ElideRight
-        maximumLineCount: 1
-    }
-    
-    HoverHandler {
-        id: tileHover
-    }
-    
-    Rectangle {
-        anchors.fill: parent
-        radius: parent.radius
-        color: "#ffffff"
+        if (!bluetooth?.available)
+        return "Bluetooth Unavailable"
         
-        opacity: tileMouse.pressed ? 0.12
-        : tileHover.hovered ? 0.06
-        : 0
+        if (!bluetooth.enabled)
+        return "Bluetooth Off"
         
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutCubic
-            }
-        }
-    }
-    
-    MouseArea {
-        id: tileMouse
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        if (bluetooth.connected)
+        return bluetooth.connectedDevices?.[0]?.name ?? "Bluetooth"
         
-        onClicked: mouse => {
-            if (mouse.button === Qt.RightButton) {
-                root.rightClicked()
-            } else if (root.runtime) {
-                root.runtime.bluetooth.toggleBluetooth()
-            }
-        }
+        return "Bluetooth"
     }
-    
-    scale: tileMouse.pressed ? 0.97
-    : tileHover.hovered ? 1.025
-    : 1.0
-    
-    Behavior on scale {
-        NumberAnimation {
-            duration: 120
-            easing.type: Easing.OutCubic
-        }
-    }
+    onPrimaryClicked: root.runtime.bluetooth.toggleBluetooth()
 }

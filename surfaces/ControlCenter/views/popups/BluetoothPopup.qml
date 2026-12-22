@@ -63,12 +63,12 @@ ColumnLayout {
         visible: root.runtime?.bluetooth.enabled ?? false
         model: root.runtime?.bluetooth.devices ?? []
 
-        delegate: Rectangle {
+        delegate: ImLListRow {
             required property var modelData
             width: ListView.view.width
             height: 38
             radius: 10
-            color: modelData.connected ? Theme.accentSurface : Theme.surfaceAlt
+            selected: !!modelData.connected
 
             RowLayout {
                 anchors.fill: parent

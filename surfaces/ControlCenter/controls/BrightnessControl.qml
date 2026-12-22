@@ -18,8 +18,9 @@ Item {
         width: parent.width
         spacing: 20
         
-        Row {
+        RowLayout {
             width: parent.width
+            spacing: Theme.spaceSm
             
             ImLIconLabel {
                 iconSize: 20
@@ -38,10 +39,6 @@ Item {
                 font.bold: true
             }
             
-            Item {
-                width: 1
-                height: 1
-            }
             
             Item {
                 Layout.fillWidth: true
@@ -70,16 +67,14 @@ Item {
             }
         }
         
-        Slider {
+        ImLSlider {
             id: brightnessSlider
             
             width: parent.width
             from: 1
             to: 100
-            implicitHeight: 20
             
             enabled: root.runtime?.brightness?.canSet ?? false
-            opacity: enabled ? 1 : 0.45
             value: root.runtime?.brightness?.percent ?? 0
             
             onMoved: {
@@ -106,110 +101,6 @@ Item {
                 }
             }
             
-            Behavior on value {
-                enabled: !brightnessSlider.pressed
-                
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
-                }
-            }
-            
-            background: Rectangle {
-                implicitWidth: 300
-                implicitHeight: 10
-                
-                x: brightnessSlider.leftPadding
-                y: brightnessSlider.topPadding
-                + brightnessSlider.availableHeight / 2 - height / 2
-                
-                width: brightnessSlider.availableWidth
-                height: implicitHeight
-                radius: height / 2
-                
-                color: brightnessSlider.pressed ? Theme.accentDark
-                : brightnessSlider.hovered ? Theme.accentDark : Theme.borderSubtle
-                
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 200
-                        easing.type: Easing.InOutCubic
-                    }
-                }
-                
-                Rectangle {
-                    width: brightnessSlider.visualPosition * parent.width
-                    height: parent.height
-                    radius: height / 2
-                    
-                    color: brightnessSlider.pressed ? Theme.accentDark
-                    : brightnessSlider.hovered ? Theme.accentLight : Theme.accent
-                    
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 200
-                            easing.type: Easing.InOutCubic
-                        }
-                    }
-                }
-            }
-            
-            handle: Rectangle {
-                implicitWidth: 18
-                implicitHeight: 18
-                
-                x: brightnessSlider.leftPadding
-                + brightnessSlider.visualPosition
-                * (brightnessSlider.availableWidth - width)
-                
-                y: brightnessSlider.topPadding
-                + brightnessSlider.availableHeight / 2 - height / 2
-                
-                width: implicitWidth
-                height: implicitHeight
-                radius: width / 2
-                
-                color: Theme.foreground
-                border.width: 2
-                
-                border.color: brightnessSlider.pressed ? Theme.accentDark
-                : brightnessSlider.hovered ? Theme.accentLight : Theme.accent
-                
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: 200
-                        easing.type: Easing.InOutCubic
-                    }
-                }
-                
-                scale: brightnessSlider.pressed ? 0.9
-                : brightnessSlider.hovered ? 1.2 : 1.0
-                
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    radius: width / 2
-                    
-                    color: "transparent"
-                    border.width: 2
-                    border.color: "#668ab4f8"
-                    opacity: brightnessSlider.hovered ? 1 : 0
-                    
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-                }
-                
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 150
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
         }
     }
 }

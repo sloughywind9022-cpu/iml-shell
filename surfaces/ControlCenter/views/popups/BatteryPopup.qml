@@ -46,39 +46,13 @@ ColumnLayout {
         }
 
         // Công tắc gạt đồng bộ
-        Rectangle {
-            readonly property bool checked: root.runtime?.inhibit?.active ?? false
+        ImLToggle {
+            checked: root.runtime?.inhibit?.active ?? false
+            enabled: !!root.runtime?.inhibit
             width: 46
             height: 26
-            radius: 13
-            color: checked ? Theme.coral : Theme.borderSubtle
-
-            Behavior on color { ColorAnimation { duration: 150 } }
-
-            Rectangle {
-                width: 20
-                height: 20
-                radius: 10
-                y: 3
-                x: parent.checked ? parent.width - width - 3 : 3
-                color: parent.checked ? Theme.textOnAccent : Theme.foregroundMuted
-
-                ImLIcon {
-                    anchors.centerIn: parent
-                    name: "check"
-                    visible: parent.parent.checked
-                    color: Theme.coral
-                    size: 14
-                }
-
-                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.runtime?.inhibit?.toggle()
-            }
+            showCheck: true
+            onToggleRequested: root.runtime?.inhibit?.toggle()
         }
     }
 

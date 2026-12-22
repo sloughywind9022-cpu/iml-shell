@@ -44,12 +44,15 @@ ColumnLayout {
         visible: !!root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
         model: root.runtime?.network.wifiNetworks ?? []
 
-        delegate: Rectangle {
+        delegate: ImLListRow {
             required property var modelData
             width: ListView.view.width
             height: 36
             radius: 10
-            color: modelData.connected ? Theme.accentSurface : (netMouse.containsMouse ? Theme.surfaceAlt : "transparent")
+            selected: !!modelData.connected
+            hovered: netMouse.containsMouse
+            normalColor: "transparent"
+            hoverColor: Theme.surfaceAlt
 
             RowLayout {
                 anchors.fill: parent
