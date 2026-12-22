@@ -24,27 +24,30 @@ QtObject {
 	property ErrorHandler errorHandler: ErrorHandler {}
 	property StateManager stateManager: StateManager {}
 	property bool initialized: false
+    property bool dashboardActive: false
+    property bool resourcesActive: false
+    property bool mediaActive: false
 	property ModuleManager moduleManager: ModuleManager {}
 	property SessionManager sessionManager: SessionManager {}
 	property Hyprland hyprland: Hyprland {}
 	property Workspace workspace: Workspace { syncService: shell.hyprland; outputService: shell.monitor }
 	property Window window: Window { syncService: shell.hyprland }
 	property Monitor monitor: Monitor { syncService: shell.hyprland }
-	property Network network: Network {}
+	property Network network: Network { foreground: shell.dashboardActive }
 	property Audio audio: Audio {}
 	property Battery battery: Battery {}
 	property Brightness brightness: Brightness {}
 	property Bluetooth bluetooth: Bluetooth {}
 	property Power power: Power {}
 	property PowerActions powerActions: PowerActions {}
-	property CPU cpu: CPU {}
-	property Memory memory: Memory {}
-	property GPU gpu: GPU {}
-	property Temperature temperature: Temperature {}
-	property Storage storage: Storage {}
-	property Media media: Media {}
+	property CPU cpu: CPU { foreground: shell.resourcesActive }
+	property Memory memory: Memory { foreground: shell.resourcesActive }
+	property GPU gpu: GPU { foreground: shell.resourcesActive }
+	property Temperature temperature: Temperature { foreground: shell.resourcesActive }
+	property Storage storage: Storage { foreground: shell.resourcesActive }
+	property Media media: Media { foreground: shell.mediaActive }
 	property Notifications notifications: Notifications {}
-	property Uptime uptime: Uptime {}
+	property Uptime uptime: Uptime { foreground: shell.dashboardActive }
 	property SystemIdentity systemIdentity: SystemIdentity {}
 	property Inhibit inhibit: Inhibit {}
 	property WallpaperService wallpaper: WallpaperService { outputService: shell.monitor }

@@ -7,6 +7,20 @@ import "../../config/IconPolicy.js" as IconPolicy
 Flickable {
     id: root
     property var runtime: null
+    property bool samplingActive: false
+    onSamplingActiveChanged: {
+        if (!samplingActive) {
+            cpuHistory = []
+            memHistory = []
+            gpuHistory = []
+        } else Qt.callLater(function() {
+            if (root.samplingActive) {
+                cpuCanvas.requestPaint()
+                memCanvas.requestPaint()
+                gpuCanvas.requestPaint()
+            }
+        })
+    }
     
     contentWidth: width
     contentHeight: contentCol.implicitHeight
@@ -52,7 +66,7 @@ Flickable {
     
     Timer {
         interval: 1000
-        running: root.visible
+        running: root.samplingActive && root.visible
         repeat: true
         onTriggered: {
             let cList = root.runtime?.cpu?.available ? [...root.cpuHistory, root.cpuUsage] : []

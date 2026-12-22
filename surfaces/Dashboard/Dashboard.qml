@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../../config"
 import "../../config/LayoutPolicy.js" as LayoutPolicy
+import "../../config/PollPolicy.js" as PollPolicy
 
 PanelWindow {
     id: root
@@ -15,6 +16,7 @@ PanelWindow {
     property bool opened: false
     property bool fadingOut: false
     readonly property var layout: LayoutPolicy.dashboard(width, height)
+    readonly property bool resourcesActive: PollPolicy.resources(opened, layout.compact, dashboardContent.showResources)
     onOutputAvailableChanged: {
         if (!outputAvailable) {
             hideTimer.stop()

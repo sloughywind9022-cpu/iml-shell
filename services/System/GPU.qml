@@ -1,9 +1,19 @@
 import QtQuick
 import Quickshell.Io
+import "../../config/PollPolicy.js" as PollPolicy
 import "Hardware.js" as HW
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    readonly property int pollInterval: PollPolicy.interval("gpu", foreground)
+    onForegroundChanged: {
+        if (foreground) Qt.callLater(function() {
+            if (PollPolicy.shouldRefresh(service.foreground, service.readGpu.running))
+                service.readGpu.running = true
+        })
+    }
 
     property var sample: null
     readonly property bool available: sample !== null
@@ -26,9 +36,9 @@ QtObject {
     }
 
     property Timer gpuPoll: Timer {
-        interval: 2000
+        interval: Math.max(1, service.pollInterval)
         repeat: true
-        running: true
+        running: service.pollInterval > 0
         onTriggered: if (!service.readGpu.running) service.readGpu.running = true
     }
 

@@ -1,8 +1,18 @@
 import QtQuick
 import Quickshell.Io
+import "../../config/PollPolicy.js" as PollPolicy
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    readonly property int pollInterval: PollPolicy.interval("storage", foreground)
+    onForegroundChanged: {
+        if (foreground) Qt.callLater(function() {
+            if (PollPolicy.shouldRefresh(service.foreground, service.readStorage.running))
+                service.readStorage.running = true
+        })
+    }
     
     property var partitions: []
     property bool available: false
@@ -100,9 +110,9 @@ QtObject {
     }
     
     storagePoll: Timer {
-        interval: 10000
+        interval: Math.max(1, service.pollInterval)
         repeat: true
-        running: true
+        running: service.pollInterval > 0
         
         onTriggered: {
             if (!service.readStorage.running)

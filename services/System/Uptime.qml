@@ -2,9 +2,19 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../config/PollPolicy.js" as PollPolicy
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    readonly property int pollInterval: PollPolicy.interval("uptime", foreground)
+    onForegroundChanged: {
+        if (foreground) Qt.callLater(function() {
+            if (PollPolicy.shouldRefresh(service.foreground, service.reader.running))
+                service.reader.running = true
+        })
+    }
     
     property real seconds: 0
     property bool available: false
@@ -41,9 +51,9 @@ QtObject {
     }
     
     property Timer refreshTimer: Timer {
-        interval: 1000
+        interval: Math.max(1, service.pollInterval)
         repeat: true
-        running: true
+        running: service.pollInterval > 0
         
         onTriggered: {
             if (!service.reader.running)

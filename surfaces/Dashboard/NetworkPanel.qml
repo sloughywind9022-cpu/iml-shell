@@ -9,6 +9,8 @@ import "../../config/IconPolicy.js" as IconPolicy
 RowLayout {
     id: root
     property var runtime: null
+    property bool samplingActive: false
+    onSamplingActiveChanged: if (!samplingActive) speedHistory = []
     readonly property var network: runtime?.network ?? null
     
     // Buffer 8 điểm lịch sử cho biểu đồ cột sóng mini
@@ -21,7 +23,7 @@ RowLayout {
     Timer {
         interval: 1000
         repeat: true
-        running: root.visible
+        running: root.samplingActive && root.visible
         onTriggered: {
             if (!root.network?.speedAvailable) {
                 root.speedHistory = []

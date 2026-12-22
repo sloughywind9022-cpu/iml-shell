@@ -82,6 +82,7 @@ FocusScope {
             Layout.fillHeight: true
             spacing: 22
             ResourcePanel {
+                samplingActive: content.opened && (!content.compact || content.showResources)
                 runtime: content.runtime
                 visible: !content.compact || content.showResources
                 Layout.preferredWidth: 400
@@ -130,6 +131,7 @@ FocusScope {
                 height: footer.height
                 spacing: 20
                 NetworkPanel {
+                    samplingActive: content.opened
                     runtime: content.runtime
                     Layout.fillWidth: true
                 }

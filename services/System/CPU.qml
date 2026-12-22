@@ -1,10 +1,20 @@
 
 import QtQuick
 import Quickshell.Io
+import "../../config/PollPolicy.js" as PollPolicy
 import "Hardware.js" as HW
 
 QtObject {
     id: service
+
+    property bool foreground: false
+    readonly property int pollInterval: PollPolicy.interval("cpu", foreground)
+    onForegroundChanged: {
+        if (foreground) Qt.callLater(function() {
+            if (PollPolicy.shouldRefresh(service.foreground, service.readCpu.running))
+                service.readCpu.running = true
+        })
+    }
     
     property real usage: 0
     property real frequency: 0
@@ -215,9 +225,9 @@ QtObject {
     }
 
     cpuPoll: Timer {
-        interval: 1000
+        interval: Math.max(1, service.pollInterval)
         repeat: true
-        running: true
+        running: service.pollInterval > 0
         
         onTriggered: {
             if (!service.readCpu.running)
