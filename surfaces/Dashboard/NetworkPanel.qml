@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../config"
+import "../../config/IconPolicy.js" as IconPolicy
 
 RowLayout {
     id: root
@@ -37,10 +38,10 @@ RowLayout {
     spacing: 12
     
     // Icon loại kết nối (Ethernet vs Wi-Fi)
-    Text {
-        text: root.network?.ethernetConnected ? "󰈀" : "󰖩"
+    ImLIcon {
+        name: IconPolicy.networkIcon(root.network?.ethernetConnected ?? false, root.network?.wifiEnabled ?? false, root.network?.connected ?? false)
         color: root.network?.connected ? "#5de4c7" : "#ff6b6b"
-        font.pixelSize: 15
+        size: 20
     }
     
     // Tên mạng (SSID / Wired)

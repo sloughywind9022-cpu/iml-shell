@@ -129,10 +129,10 @@ PanelWindow {
                     Layout.preferredHeight: 30
                     radius: 15
                     color: closeMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-                    Text {
-                        text: "✕"
+                    ImLIcon {
+                        name: "close"
                         color: Theme.foregroundMuted
-                        font.pixelSize: 13
+                        size: 20
                         anchors.centerIn: parent
                     }
                     MouseArea {

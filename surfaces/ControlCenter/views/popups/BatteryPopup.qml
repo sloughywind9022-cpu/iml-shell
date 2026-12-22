@@ -19,11 +19,11 @@ ColumnLayout {
             radius: 21
             color: (root.runtime?.inhibit?.active ?? false) ? Theme.coral : Theme.surfaceAlt
 
-            Text {
+            ImLIcon {
                 anchors.centerIn: parent
-                text: (root.runtime?.inhibit?.active ?? false) ? "󰅶" : "󰾪"
+                name: (root.runtime?.inhibit?.active ?? false) ? "brightness" : "sleep"
                 color: (root.runtime?.inhibit?.active ?? false) ? Theme.textOnAccent : Theme.foregroundMuted
-                font.pixelSize: 20
+                size: 26
             }
         }
 
@@ -63,12 +63,12 @@ ColumnLayout {
                 x: parent.checked ? parent.width - width - 3 : 3
                 color: parent.checked ? Theme.textOnAccent : Theme.foregroundMuted
 
-                Text {
+                ImLIcon {
                     anchors.centerIn: parent
-                    text: parent.parent.checked ? "✓" : ""
+                    name: "check"
+                    visible: parent.parent.checked
                     color: Theme.coral
-                    font.pixelSize: 11
-                    font.bold: true
+                    size: 14
                 }
 
                 Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../../config"
+import "../../../config/IconPolicy.js" as IconPolicy
 
 Item {
     id: root
@@ -21,15 +22,10 @@ Item {
         Row {
             width: parent.width
             
-            Text {
-                text: root.runtime?.audio.muted
-                ? "󰝟  Volume"
-                : root.runtime?.audio.volumePercent < 30
-                ? "󰕿  Volume"
-                : root.runtime?.audio.volumePercent < 70
-                ? "󰖀  Volume"
-                : "󰕾  Volume"
-                
+            ImLIconLabel {
+                iconSize: 20
+                iconName: IconPolicy.audioIcon(root.runtime?.audio?.available ?? false, root.runtime?.audio?.muted ?? false, root.runtime?.audio?.volumePercent ?? 0)
+                text: "Volume"
                 color: volumeSlider.hovered ? Theme.accentLight : Theme.foreground
                 font.pixelSize: 14
                 font.bold: true

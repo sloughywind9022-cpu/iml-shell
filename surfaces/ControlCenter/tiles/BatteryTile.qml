@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../config"
+import "../../../config/IconPolicy.js" as IconPolicy
 
 Rectangle {
     id: root
@@ -18,13 +19,21 @@ Rectangle {
         : inhibitActive ? Theme.coral : tileHover.hovered ? Theme.accent : Theme.borderSubtle
     Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-    Text {
+    ImLIcon {
+        id: tileIcon
         anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: Theme.spaceMd
+        anchors.verticalCenter: parent.verticalCenter
+        name: IconPolicy.batteryIcon(root.runtime?.battery?.available ?? false, root.runtime?.battery?.percentageInt ?? 0, root.runtime?.battery?.status ?? "")
+        size: Theme.iconMedium
+        color: Theme.foreground
+    }
+    Text {
+        anchors.left: tileIcon.right
+        anchors.leftMargin: Theme.spaceSm
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
         anchors.rightMargin: 12
-        width: parent.width - anchors.leftMargin - anchors.rightMargin
         text: {
             const batText = root.runtime?.battery.displayText ?? "Battery";
             return inhibitActive ? (batText + "\nKeep awake · " + root.runtime.inhibit.startedAt) : batText;

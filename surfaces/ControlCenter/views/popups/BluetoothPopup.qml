@@ -41,11 +41,11 @@ ColumnLayout {
         Rectangle {
             width: 28; height: 28; radius: 14
             color: root.runtime?.bluetooth.discovering ? Theme.coral : Theme.surfaceAlt
-            Text {
+            ImLIcon {
                 anchors.centerIn: parent
-                text: root.runtime?.bluetooth.discovering ? "✕" : "󰑓"
+                name: root.runtime?.bluetooth.discovering ? "close" : "refresh"
                 color: root.runtime?.bluetooth.discovering ? Theme.textOnAccent : Theme.foreground
-                font.pixelSize: 13; font.bold: true
+                size: 18
             }
             MouseArea {
                 anchors.fill: parent
@@ -76,10 +76,10 @@ ColumnLayout {
                 anchors.rightMargin: 8
                 spacing: 8
 
-                Text {
-                    text: modelData.connected ? "󰂱" : "󰂯"
+                ImLIcon {
+                    name: modelData.connected ? "bluetooth-connected" : "bluetooth"
                     color: modelData.connected ? Theme.coral : Theme.foreground
-                    font.pixelSize: 15
+                    size: 20
                 }
                 Text {
                     Layout.fillWidth: true
@@ -91,10 +91,10 @@ ColumnLayout {
                 Rectangle {
                     width: 26; height: 26; radius: 13
                     color: Theme.borderSubtle
-                    Text {
+                    ImLIcon {
                         anchors.centerIn: parent
-                        text: modelData.connected ? "󰌺" : "󰌹"
-                        color: Theme.foreground; font.pixelSize: 13
+                        name: modelData.connected ? "close" : "bluetooth-connected"
+                        color: Theme.foreground; size: 18
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -106,10 +106,10 @@ ColumnLayout {
                     width: 26; height: 26; radius: 13
                     color: Theme.borderSubtle
                     visible: modelData.paired
-                    Text {
+                    ImLIcon {
                         anchors.centerIn: parent
-                        text: "󰩹"
-                        color: Theme.coral; font.pixelSize: 13
+                        name: "clear"
+                        color: Theme.coral; size: 18
                     }
                     MouseArea {
                         anchors.fill: parent

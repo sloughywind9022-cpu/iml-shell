@@ -28,13 +28,12 @@ Item {
             Layout.preferredWidth: 22
             Layout.preferredHeight: 28
 
-            Text {
+            ImLIcon {
                 anchors.centerIn: parent
-                text: "<"
+                name: "expand"
                 color: Theme.coral
-                font.pixelSize: 18
-                font.bold: true
-                rotation: root.expanded ? 180 : 0
+                size: 20
+                rotation: root.expanded ? -90 : 90
 
                 Behavior on rotation {
                     NumberAnimation {

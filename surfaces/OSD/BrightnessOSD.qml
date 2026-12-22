@@ -20,10 +20,10 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 12
 
-        Text {
-            text: "󰃠"
+        ImLIcon {
+            name: "brightness"
             color: "#ffffff"
-            font.pixelSize: 24
+            size: 26
         }
 
         ColumnLayout {

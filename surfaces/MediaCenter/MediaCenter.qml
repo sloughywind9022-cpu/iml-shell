@@ -111,11 +111,11 @@ PanelWindow {
                         
                         opacity: root.mediaService?.canPrevious ? 1.0 : 0.35
                         
-                        Text {
+                        ImLIcon {
                             anchors.centerIn: parent
-                            text: "⏮"
+                            name: "previous"
                             color: "#ffffff"
-                            font.pixelSize: 15
+                            size: 22
                         }
                         
                         MouseArea {
@@ -135,13 +135,12 @@ PanelWindow {
                         
                         opacity: root.mediaService?.canToggle ? 1.0 : 0.35
                         
-                        Text {
+                        ImLIcon {
                             anchors.centerIn: parent
                             
-                            text: root.mediaService?.playing ? "Ⅱ" : "▶"
+                            name: root.mediaService?.playing ? "pause" : "play"
                             color: Theme.textOnAccent
-                            font.pixelSize: 16
-                            font.bold: true
+                            size: 22
                         }
                         
                         MouseArea {
@@ -161,11 +160,11 @@ PanelWindow {
                         
                         opacity: root.mediaService?.canNext ? 1.0 : 0.35
                         
-                        Text {
+                        ImLIcon {
                             anchors.centerIn: parent
-                            text: "⏭"
+                            name: "next"
                             color: "#ffffff"
-                            font.pixelSize: 15
+                            size: 22
                         }
                         
                         MouseArea {

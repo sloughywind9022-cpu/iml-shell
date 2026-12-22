@@ -25,11 +25,11 @@ Column {
                 anchors.rightMargin: 14
                 spacing: 12
                 
-                Text {
+                ImLIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "◈"
+                    name: "menu"
                     color: Theme.muted
-                    font.pixelSize: 18
+                    size: 20
                 }
                 
                 Text {

@@ -104,10 +104,10 @@ PanelWindow {
                             font.bold: true
                         }
                         Item { Layout.fillWidth: true }
-                        Text {
-                            text: "✕"
+                        ImLIcon {
+                            name: "close"
                             color: Theme.muted
-                            font.pixelSize: 12
+                            size: 18
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
@@ -166,8 +166,10 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 8
                 
-                Text {
-                    text: "󰂚  Notifications"
+                ImLIconLabel {
+                    iconSize: 22
+                    iconName: "bell"
+                    text: "Notifications"
                     color: Theme.foreground
                     font.pixelSize: 16
                     font.bold: true
@@ -197,11 +199,11 @@ PanelWindow {
                     border.width: 1
                     border.color: root.dnd ? Theme.coral : Theme.borderSubtle
                     
-                    Text {
+                    ImLIcon {
                         anchors.centerIn: parent
-                        text: root.dnd ? "󰂛" : "󰂜"
+                        name: root.dnd ? "do-not-disturb" : "bell"
                         color: root.dnd ? Theme.coral : Theme.foregroundMuted
-                        font.pixelSize: 14
+                        size: 20
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -239,11 +241,11 @@ PanelWindow {
                 Rectangle {
                     width: 28; height: 28; radius: 14
                     color: closeHistMouse.containsMouse ? Theme.surfaceAlt : "transparent"
-                    Text {
+                    ImLIcon {
                         anchors.centerIn: parent
-                        text: "✕"
+                        name: "close"
                         color: Theme.muted
-                        font.pixelSize: 13
+                        size: 18
                     }
                     MouseArea {
                         id: closeHistMouse
@@ -377,10 +379,10 @@ PanelWindow {
                             
                             Item { Layout.fillWidth: true }
                             
-                            Text {
-                                text: "✕"
+                            ImLIcon {
+                                name: "close"
                                 color: Theme.muted
-                                font.pixelSize: 11
+                                size: 18
                                 opacity: itemHover.hovered ? 1.0 : 0.4
                                 MouseArea {
                                     anchors.fill: parent

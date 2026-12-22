@@ -57,16 +57,17 @@ ColumnLayout {
                 anchors.rightMargin: 10
                 spacing: 8
 
-                Text {
-                    text: modelData.signalStrength > 0.7 ? "󰤨"
-                    : modelData.signalStrength > 0.4 ? "󰤥" : "󰤢"
+                ImLIcon {
+                    name: "wifi"
                     color: modelData.connected ? Theme.coral : Theme.foreground
-                    font.pixelSize: 15
+                    opacity: modelData.connected ? 1 : Math.max(0.45, Math.min(1, Number(modelData.signalStrength) || 0))
+                    size: 18
                 }
-                Text {
-                    text: modelData.security ? "󰌾" : ""
+                ImLIcon {
+                    name: "lock"
+                    visible: !!modelData.security
                     color: Theme.muted
-                    font.pixelSize: 12
+                    size: 16
                 }
                 Text {
                     Layout.fillWidth: true
@@ -76,10 +77,10 @@ ColumnLayout {
                     font.bold: modelData.connected
                     elide: Text.ElideRight
                 }
-                Text {
-                    text: modelData.connected ? "✓" : ""
+                ImLIcon {
+                    name: "check"
+                    visible: !!modelData.connected
                     color: Theme.coral
-                    font.bold: true
                 }
             }
 
@@ -100,9 +101,11 @@ ColumnLayout {
         color: rescanMouse.containsMouse ? Theme.coralLight : Theme.coral
         visible: !!root.runtime?.network?.wifiCanToggle && root.runtime.network.wifiEnabled
 
-        Text {
+        ImLIconLabel {
             anchors.centerIn: parent
-            text: "󰑓  Rescan networks"
+            iconSize: 18
+            iconName: "refresh"
+            text: "Rescan networks"
             color: Theme.textOnAccent
             font.pixelSize: 13
             font.bold: true

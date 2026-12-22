@@ -47,4 +47,16 @@ Singleton {
     readonly property color warning: "#f5a97f"
     readonly property color warningSurface: "#3b302b"
     readonly property color danger: "#ff6b6b"
+
+    // M3.1 shared dimensional tokens; existing palette remains authoritative.
+    readonly property int spaceXs: 4
+    readonly property int spaceSm: 8
+    readonly property int spaceMd: 12
+    readonly property int spaceLg: 16
+    readonly property int iconSmall: 18
+    readonly property int iconMedium: 24
+    readonly property int iconLarge: 32
+    readonly property int powerButtonHeight: 44
+    readonly property int radiusMd: 12
+    readonly property int motionFast: 150
 }

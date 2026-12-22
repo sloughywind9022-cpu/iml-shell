@@ -84,8 +84,10 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 12
                 
-                Text {
-                    text: "󰸉  Wallpaper"
+                ImLIconLabel {
+                    iconSize: 24
+                    iconName: "gallery"
+                    text: "Wallpaper"
                     color: Theme.foreground
                     font.pixelSize: 18
                     font.bold: true
@@ -99,12 +101,11 @@ PanelWindow {
                     radius: 14
                     color: closeMouse.containsMouse ? Theme.surfaceAlt : "transparent"
                     
-                    Text {
+                    ImLIcon {
                         anchors.centerIn: parent
-                        text: "✕"
+                        name: "close"
                         color: Theme.muted
-                        font.pixelSize: 13
-                        font.bold: true
+                        size: 18
                     }
                     
                     MouseArea {
@@ -147,9 +148,11 @@ PanelWindow {
                         ColorAnimation { duration: 140 }
                     }
                     
-                    Text {
+                    ImLIconLabel {
                         anchors.centerIn: parent
-                        text: "󰒝  Random"
+                        iconSize: 18
+                        iconName: "shuffle"
+                        text: "Random"
                         color: Theme.textOnAccent
                         font.pixelSize: 12
                         font.bold: true
@@ -185,9 +188,11 @@ PanelWindow {
                         ColorAnimation { duration: 140 }
                     }
                     
-                    Text {
+                    ImLIconLabel {
                         anchors.centerIn: parent
-                        text: "󰑐  Refresh"
+                        iconSize: 18
+                        iconName: "refresh"
+                        text: "Refresh"
                         color: Theme.foreground
                         font.pixelSize: 12
                     }
@@ -314,12 +319,11 @@ PanelWindow {
                             
                             color: Theme.coral
                             
-                            Text {
+                            ImLIcon {
                                 anchors.centerIn: parent
-                                text: "✓"
+                                name: "check"
                                 color: Theme.textOnAccent
-                                font.pixelSize: 12
-                                font.bold: true
+                                size: 16
                             }
                         }
                         

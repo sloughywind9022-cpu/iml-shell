@@ -150,13 +150,10 @@ Item {
             anchors.centerIn: parent
             spacing: 6
             
-            Text {
-                text: (root.runtime?.notifications?.historyCount ?? 0) > 0
-                ? "󱅫"
-                : "󰂚"
-                
+            ImLIcon {
+                name: "bell"
                 color: Theme.coral
-                font.pixelSize: 16
+                size: 20
             }
             
             Text {

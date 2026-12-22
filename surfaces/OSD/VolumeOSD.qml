@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../config"
+import "../../config/IconPolicy.js" as IconPolicy
 
 Rectangle {
     id: root
@@ -21,10 +22,10 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 12
 
-        Text {
-            text: root.muted ? "󰝟" : "󰕾"
+        ImLIcon {
+            name: IconPolicy.audioIcon(true, root.muted, root.volume * 100)
             color: "#ffffff"
-            font.pixelSize: 24
+            size: 26
         }
 
         ColumnLayout {

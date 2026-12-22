@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../config"
+import "../../config/IconPolicy.js" as IconPolicy
 
 Flickable {
     id: root
@@ -361,10 +362,10 @@ Flickable {
                 anchors.rightMargin: 12
                 spacing: 8
                 
-                Text {
-                    text: root.runtime?.battery?.status === "Charging" ? "⚡" : "⌁"
+                ImLIcon {
+                    name: IconPolicy.batteryIcon(root.runtime?.battery?.available ?? false, root.runtime?.battery?.percentageInt ?? 0, root.runtime?.battery?.status ?? "")
                     color: Theme.coralLight
-                    font.pixelSize: 15
+                    size: 20
                 }
                 
                 Text {

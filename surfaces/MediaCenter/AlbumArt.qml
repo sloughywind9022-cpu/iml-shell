@@ -49,12 +49,12 @@ Item {
         maskSpreadAtMin: 1.0
     }
     
-    Text {
+    ImLIcon {
         anchors.centerIn: parent
         
-        text: "♪"
+        name: "headphones"
         color: Theme.coral
-        font.pixelSize: 52
+        size: 56
         
         visible: artwork.status !== Image.Ready
     }

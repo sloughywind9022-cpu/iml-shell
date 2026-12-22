@@ -21,11 +21,10 @@ Item {
         Row {
             width: parent.width
             
-            Text {
-                text: (brightnessSlider.value < 30 ? "󰃞" :
-                brightnessSlider.value < 70 ? "󰃟" : "󰃠")
-                + "  Brightness"
-                
+            ImLIconLabel {
+                iconSize: 20
+                iconName: "brightness"
+                text: "Brightness"
                 color: brightnessSlider.hovered ? Theme.accentLight : Theme.foreground
                 
                 Behavior on color {

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../../config"
+import "../../config/IconPolicy.js" as IconPolicy
 
 Item {
     id: root
@@ -25,14 +26,14 @@ Item {
         RowLayout {
             spacing: 5
             
-            Text {
-                text: network.ethernetConnected ? "󰈀" : "󰖩"
+            ImLIcon {
+                name: IconPolicy.networkIcon(network?.ethernetConnected ?? false, network?.wifiEnabled ?? false, network?.connected ?? false)
                 color: Theme.coral
-                font.pixelSize: 16
+                size: 20
             }
             
             Text {
-                text: network.connected ? network.ethernetConnected ? "Ethernet" : network.networkName : network.status
+                text: network?.connected ? (network.ethernetConnected ? "Ethernet" : network.networkName) : (network?.status ?? "Disconnected")
                 color: Theme.foreground
                 font.pixelSize: 11
             }
@@ -42,23 +43,12 @@ Item {
         // Audio
         RowLayout {
             spacing: 5
-            visible: audio.available
+            visible: audio?.available ?? false
             
-            Text {
-                text: {
-                    if (audio.muted)
-                    return "󰝟";
-                    
-                    if (audio.volumePercent === 0)
-                    return "󰖁";
-                    
-                    if (audio.volumePercent < 50)
-                    return "󰖀";
-                    
-                    return "󰕾";
-                }
+            ImLIcon {
+                name: IconPolicy.audioIcon(audio?.available ?? false, audio?.muted ?? false, audio?.volumePercent ?? 0)
                 color: Theme.coral
-                font.pixelSize: 16
+                size: 20
             }
             
         }
@@ -66,33 +56,16 @@ Item {
         // Battery
         RowLayout {
             spacing: 5
-            visible: battery.available
+            visible: battery?.available ?? false
             
-            Text {
-                text: {
-                    if (!battery.onBattery)
-                    return "󰂄";
-                    
-                    if (battery.percentageInt <= 10)
-                    return "󰁺";
-                    
-                    if (battery.percentageInt <= 25)
-                    return "󰁻";
-                    
-                    if (battery.percentageInt <= 50)
-                    return "󰁼";
-                    
-                    if (battery.percentageInt <= 75)
-                    return "󰁽";
-                    
-                    return "󰁹";
-                }
-                color: battery.percentageInt <= 20 && battery.onBattery ? Theme.danger : Theme.coral
-                font.pixelSize: 16
+            ImLIcon {
+                name: IconPolicy.batteryIcon(battery?.available ?? false, battery?.percentageInt ?? 0, battery?.status ?? "")
+                color: (battery?.percentageInt ?? 100) <= 20 && battery?.onBattery ? Theme.danger : Theme.coral
+                size: 20
             }
             
             Text {
-                text: battery.percentageInt + "%"
+                text: (battery?.percentageInt ?? 0) + "%"
                 color: Theme.foreground
                 font.pixelSize: 11
             }

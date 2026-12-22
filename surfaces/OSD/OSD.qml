@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../config"
+import "../../config/IconPolicy.js" as IconPolicy
 
 PopupWindow {
     id: root
@@ -66,26 +67,11 @@ PopupWindow {
             anchors.margins: 16
             spacing: 14
             
-            Text {
+            ImLIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                text: {
-                    if (root.osdType === "power") {
-                        if (root.powerProfile === "power-saver")
-                        return "󰌪";
-                        
-                        if (root.powerProfile === "performance")
-                        return "󰓅";
-                        
-                        return "󰾅";
-                    }
-                    
-                    if (root.osdType === "brightness")
-                    return "󰃠";
-                    
-                    return root.muted ? "󰝟" : "󰕾";
-                }
+                name: root.osdType === "power" ? (root.powerProfile === "power-saver" ? "power-saver" : root.powerProfile === "performance" ? "performance" : "settings") : root.osdType === "brightness" ? "brightness" : IconPolicy.audioIcon(true, root.muted, root.value * 100)
                 color: "white"
-                font.pixelSize: 26
+                size: 28
             }
             
             Column {

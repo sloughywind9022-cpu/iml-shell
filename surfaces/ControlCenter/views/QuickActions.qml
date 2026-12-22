@@ -19,70 +19,51 @@ Column {
         font.bold: true
     }
 
-    Grid {
+    Row {
         visible: actionsRoot.pendingAction === ""
         width: parent.width
-        columns: 2
-        spacing: 8
+        spacing: Theme.spaceSm
 
         Repeater {
             model: [
-                { label: "Logout", action: "logout" },
-                { label: "Sleep", action: "suspend" },
-                { label: "Reboot", action: "reboot" },
-                { label: "Shutdown", action: "poweroff" }
+                { label: "Sleep", iconName: "sleep", action: "suspend" },
+                { label: "Logout", iconName: "logout", action: "logout" },
+                { label: "Restart", iconName: "restart", action: "reboot" },
+                { label: "Shutdown", iconName: "shutdown", action: "poweroff" }
             ]
-
-            Rectangle {
+            Button {
+                id: actionButton
                 required property var modelData
+                width: Math.max(0, (actionsRoot.width - 3 * Theme.spaceSm) / 4)
+                height: Theme.powerButtonHeight
+                padding: 0
+                hoverEnabled: true
+                enabled: !!actionsRoot.runtime && !(actionsRoot.runtime?.powerActions?.busy ?? false)
+                Accessible.name: modelData.label
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: modelData.label
+                onClicked: actionsRoot.actionRequested(modelData.action)
 
-                width: (parent.width - 8) / 2
-                height: 48
-                radius: 12
-                color: tileHover.hovered
-                ? Theme.accentSurface
-                : Theme.surfaceAlt
-
-                border.width: 1
-                border.color: tileHover.hovered
-                ? Theme.accent
-                : Theme.borderSubtle
-
-                Behavior on color {
-                    ColorAnimation { duration: 150 }
+                background: Rectangle {
+                    radius: Theme.radiusMd
+                    color: actionButton.hovered ? Theme.accentSurface : Theme.surfaceAlt
+                    border.width: 1
+                    border.color: actionButton.activeFocus || actionButton.hovered ? Theme.accent : Theme.borderSubtle
+                    opacity: actionButton.enabled ? 1 : 0.5
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
-
-                Behavior on border.color {
-                    ColorAnimation { duration: 150 }
+                contentItem: Item {
+                    ImLIcon {
+                        anchors.centerIn: parent
+                        name: actionButton.modelData.iconName
+                        size: Theme.iconMedium
+                        color: actionButton.modelData.action === "poweroff" ? Theme.danger : Theme.foreground
+                        opacity: actionButton.enabled ? 1 : 0.45
+                    }
                 }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData.label
-                    color: Theme.foreground
-                    font.pixelSize: 12
-                    font.bold: true
-                }
-
-                HoverHandler {
-                    id: tileHover
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    enabled: !(actionsRoot.runtime?.powerActions?.busy ?? false)
-
-                    onClicked: actionsRoot.actionRequested(modelData.action)
-                }
-
-                scale: tileMouse.pressed ? 0.97 : 1.0
-
-                MouseArea {
-                    id: tileMouse
-                    anchors.fill: parent
-                    enabled: false
-                }
+                scale: pressed ? 0.97 : 1.0
+                Behavior on scale { NumberAnimation { duration: Theme.motionFast } }
             }
         }
     }

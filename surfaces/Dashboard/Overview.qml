@@ -1,6 +1,7 @@
 // surfaces/Dashboard/Overview.qml
 import QtQuick
 import QtQuick.Layouts
+import "../../config"
 
 RowLayout {
     id: root
@@ -15,8 +16,10 @@ RowLayout {
         readonly property color muted: "#a6adc8"
     }
     
-    Text {
-        text: "󰘚  Overview"
+    ImLIconLabel {
+        iconSize: 18
+        iconName: "monitor"
+        text: "Overview"
         color: theme.blue
         font.pixelSize: 12
         font.bold: true

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import "../../../config"
+import "../../../config/IconPolicy.js" as IconPolicy
 
 Rectangle {
     id: root
@@ -36,9 +37,18 @@ Rectangle {
         }
     }
     
-    Text {
+    ImLIcon {
+        id: tileIcon
         anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: Theme.spaceMd
+        anchors.verticalCenter: parent.verticalCenter
+        name: IconPolicy.networkIcon(root.runtime?.network?.ethernetConnected ?? false, root.runtime?.network?.wifiEnabled ?? false, root.runtime?.network?.connected ?? false)
+        size: Theme.iconMedium
+        color: Theme.foreground
+    }
+    Text {
+        anchors.left: tileIcon.right
+        anchors.leftMargin: Theme.spaceSm
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
         anchors.rightMargin: 12

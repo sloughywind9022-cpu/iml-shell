@@ -22,8 +22,10 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
         
-        Text {
-            text: "󰀻  Launcher"
+        ImLIconLabel {
+            iconSize: 18
+            iconName: "menu"
+            text: "Launcher"
             color: Theme.foreground
             font.pixelSize: 13
             font.bold: true
@@ -53,10 +55,10 @@ ColumnLayout {
             anchors.rightMargin: 12
             spacing: 8
             
-            Text {
-                text: "🔍"
+            ImLIcon {
+                name: "search"
                 color: Theme.subtle
-                font.pixelSize: 13
+                size: 18
             }
             
             TextInput {

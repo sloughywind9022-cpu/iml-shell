@@ -17,11 +17,11 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 12
         
-        Text {
+        ImLIcon {
             anchors.verticalCenter: parent.verticalCenter
-            text: "⌕"
+            name: "search"
             color: Theme.muted
-            font.pixelSize: 22
+            size: 22
         }
         
         TextInput {

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../config"
+import "../../../config/IconPolicy.js" as IconPolicy
 
 Rectangle {
     id: root
@@ -17,13 +18,21 @@ Rectangle {
     : tileHover.hovered ? Theme.accent : Theme.borderSubtle
     Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
     
-    Text {
+    ImLIcon {
+        id: tileIcon
         anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: Theme.spaceMd
+        anchors.verticalCenter: parent.verticalCenter
+        name: IconPolicy.audioIcon(root.runtime?.audio?.available ?? false, root.runtime?.audio?.muted ?? false, root.runtime?.audio?.volumePercent ?? 0)
+        size: Theme.iconMedium
+        color: Theme.foreground
+    }
+    Text {
+        anchors.left: tileIcon.right
+        anchors.leftMargin: Theme.spaceSm
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
         anchors.rightMargin: 12
-        width: parent.width - anchors.leftMargin - anchors.rightMargin
         text: {
             const audio = root.runtime?.audio;
             if (!audio || !audio.available) return "No Audio";
